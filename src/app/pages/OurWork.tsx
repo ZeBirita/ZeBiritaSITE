@@ -76,6 +76,33 @@ export function OurWork() {
                     </div>
                 </motion.div>
 
+                {/* Section: Vídeo de apresentação */}
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2 }}
+                    className="bg-card border border-border rounded-xl p-6 mb-8"
+                >
+                    <h2 className="text-2xl font-bold mb-2 text-center">
+                        {t('Conheça um pouco mais do Zé Birita')}
+                    </h2>
+                    <p className="text-muted-foreground text-center mb-6">
+                        {t('Veja como levamos a experiência Zé Birita até você.')}
+                    </p>
+                    <div className="mx-auto max-w-sm overflow-hidden rounded-lg border border-border">
+                        <div className="relative w-full" style={{ padding: '177.78% 0 0' }}>
+                            <iframe
+                                src="https://player.vimeo.com/video/1252127522?autopause=0&player_id=0&app_id=58479"
+                                className="absolute inset-0 h-full w-full"
+                                allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                                referrerPolicy="strict-origin-when-cross-origin"
+                                title="propagando1zebirita"
+                                allowFullScreen
+                            />
+                        </div>
+                    </div>
+                </motion.div>
+
                 {/* Section: Regras de Entrega */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}

@@ -64,15 +64,18 @@ export function Home() {
               {t('Cerveja sempre gelada, com entrega rápida.')}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <motion.a
+              <motion.div
                 key={"products"}
-                href="#products-section"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="inline-block bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-4 rounded-lg text-lg font-semibold transition-all shadow-lg shadow-primary/20"
               >
-                {t('Nossa Seleção')}
-              </motion.a>
+                <Link
+                  to="/#products-section"
+                  className="inline-block bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-4 rounded-lg text-lg font-semibold transition-all shadow-lg shadow-primary/20"
+                >
+                  {t('Nossa Seleção')}
+                </Link>
+              </motion.div>
               <motion.div
                 key={"our-work"}
                 whileHover={{ scale: 1.05 }}
@@ -96,7 +99,7 @@ export function Home() {
               {
                 icon: Wine,
                 title: t('Estoque Gelado'),
-                description: t('As melhores cervejas, sempre bem geladas e prontas pra entrega'),
+                description: t('As melhores cervejas, sempre bem geladas e prontas para a entrega'),
               },
               {
                 icon: ShieldCheck,
@@ -130,7 +133,7 @@ export function Home() {
       {/* Featured Products */}
       <section className="py-4 px-4 bg-secondary/30">
         <div className="container mx-auto">
-          <div id="products-section" className="mb-12">
+          <div className="mb-12">
             <Products />
           </div>
 

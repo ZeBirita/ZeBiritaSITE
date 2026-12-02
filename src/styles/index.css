@@ -2,6 +2,12 @@
 @import './tailwind.css';
 @import './theme.css';
 
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}
+
 @keyframes checkout-attention {
 	0%, 100% {
 		box-shadow: 0 0 0 0 rgb(255 255 255 / 0);

@@ -62,7 +62,7 @@ export function Header() {
               <motion.div
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors border border-primary/30"
+                className="flex w-[120px] flex-shrink-0 items-center justify-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors border border-primary/30"
               >
                 <ShoppingCart className="w-5 h-5 text-primary" />
                 <span className="text-primary">{t('Carrinho')}</span>

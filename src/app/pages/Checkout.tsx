@@ -353,7 +353,7 @@ export function Checkout() {
                       type="text"
                       value={address.street}
                       onChange={(e) => setAddress({ ...address, street: e.target.value })}
-                      placeholder={t('Ex: Rua das cervejas, Ed. Vista Mar')}
+                      placeholder={t('Ex: Rua das cervejas, Ed. Vista Mar, Portimão')}
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
                   </div>
