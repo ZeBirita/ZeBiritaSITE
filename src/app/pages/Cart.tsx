@@ -1,9 +1,10 @@
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatPrice } from '../utils/price';
+import { useAuth } from '../context/AuthContext';
 
 export function Cart() {
   const { cart, removeFromCart, updateQuantity, getTotal } = useCart();
@@ -11,6 +12,7 @@ export function Cart() {
   const total = getTotal();
   const subtotal = total >= 10 ? 0 : 10 - total;
   const { t } = useLanguage();
+  const { user } = useAuth();
 
   if (cart.length === 0) {
     return (
@@ -107,7 +109,7 @@ export function Cart() {
                       whileTap={{ scale: 0.9 }}
                       onClick={() => removeFromCart(item.drink.id)}
                       className="shrink-0 text-destructive hover:text-destructive/80"
-                      aria-label="Remover item"
+                      aria-label={t('Remover item')}
                     >
                       <Trash2 className="w-5 h-5" />
                     </motion.button>
@@ -124,7 +126,7 @@ export function Cart() {
                         whileTap={{ scale: 0.9 }}
                         onClick={() => removeFromCart(item.drink.id)}
                         className="text-destructive hover:text-destructive/80"
-                        aria-label="Remover item"
+                        aria-label={t('Remover item')}
                       >
                         <Trash2 className="w-5 h-5" />
                       </motion.button>
@@ -142,6 +144,12 @@ export function Cart() {
           </div>
 
           <div>
+            {!user && (
+              <div className="mb-4 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+                <p className="mb-2 font-medium">{t('Entre na sua conta para guardar o endereço e consultar o histórico dos pedidos.')}</p>
+                <Link to="/login" className="font-semibold text-primary hover:underline">{t('Entrar ou criar conta')}</Link>
+              </div>
+            )}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -150,7 +158,7 @@ export function Cart() {
               <h2 className="text-2xl font-bold mb-6">{t('Resumo do Pedido')}</h2>
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="text-muted-foreground">{t('Subtotal')}</span>
                   <span>{formatPrice(total)}</span>
                 </div>
                 <div className="flex justify-between">
@@ -159,7 +167,7 @@ export function Cart() {
                 </div>
                 <div className="border-t border-border pt-3">
                   <div className="flex justify-between items-center">
-                    <span className="text-lg font-semibold">Total</span>
+                    <span className="text-lg font-semibold">{t('Total')}</span>
                     <span className="text-2xl font-bold text-primary">
                       {formatPrice(Number(subtotal) + Number(total))}
                     </span>

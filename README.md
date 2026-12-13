@@ -31,6 +31,24 @@ O serviço foi pensado para tornar a experiência de adquirir bebidas mais prát
    npm run dev
    ```
 
+## Autenticação, pedidos e área administrativa
+
+1. Crie um projeto no [Firebase Console](https://console.firebase.google.com/), adicione uma aplicação Web e ative os provedores **Google** e **E-mail/palavra-passe** em Authentication.
+2. Crie o banco de dados Cloud Firestore e copie `.env.example` para `.env`. Preencha as seis variáveis `VITE_FIREBASE_*` da aplicação Web e defina `VITE_FIREBASE_ADMIN_EMAIL` para o e-mail da conta administrativa.
+3. O e-mail `VITE_FIREBASE_ADMIN_EMAIL` deve coincidir com o e-mail autorizado em `firestore.rules`. Depois de autenticar a Firebase CLI e selecionar o projeto, publique as regras e índices:
+   ```bash
+   firebase deploy --only firestore:rules,firestore:indexes --project SEU_PROJECT_ID
+   ```
+4. Configure as mesmas variáveis no ambiente de build do Vercel. As variáveis `VITE_*` são incluídas no bundle do navegador; não coloque segredos de servidor nelas. A proteção dos dados é aplicada pelas regras Firestore, que também precisam ser publicadas.
+
+Os perfis são gravados em `users/{uid}` e os pedidos em `orders`. O histórico, o painel administrativo (`/admin`) e o registo do pedido antes de abrir o WhatsApp exigem Firebase configurado. Visitantes continuam a navegar e podem finalizar o checkout pelo WhatsApp sem gravar o pedido. A alteração de estados está limitada às transições permitidas nas regras; para adicionar outros estados, atualize as regras e a aplicação em conjunto.
+
+O acesso ADM exige que o Firebase Authentication confirme o e-mail configurado. Se esse endereço for cadastrado ou usado para entrar sem verificação, o sistema envia um link de verificação e encerra a sessão; após confirmar, entre novamente. As regras do Firestore também verificam a declaração `email_verified` do token.
+
+## Idiomas e traduções
+
+O idioma padrão é português (Portugal), com alternância para inglês no cabeçalho. Ao adicionar ou alterar conteúdo visível da interface, use `t('texto em português')` e mantenha a tradução correspondente no dicionário `translations` de `src/app/context/LanguageContext.tsx`. Confira também textos de botões, rótulos, placeholders, acessibilidade, estados, mensagens vazias/carregamento e notificações; ao alterar um texto existente, atualize a chave e a tradução. Dados variáveis do cliente, como nomes e endereços, não devem ser traduzidos.
+
 ## Sincronização do cardápio
 
 O catálogo consulta uma API publicada como Web App do Google Apps Script. A URL

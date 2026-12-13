@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isConfiguredAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'pakaloko123@hotmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidNextOrderStatus(current, next) {
+      return (current == 'pending' && next in ['preparing', 'cancelled'])
+        || (current == 'preparing' && next in ['delivering', 'cancelled'])
+        || (current == 'delivering' && next in ['completed', 'cancelled']);
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isConfiguredAdmin());
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == (isConfiguredAdmin() ? 'admin' : 'customer');
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'email', 'phone', 'defaultAddress', 'role', 'updatedAt'])
+        && (
+          request.resource.data.role == resource.data.role
+          || request.resource.data.role == 'customer'
+          || isConfiguredAdmin()
+        );
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow read: if isConfiguredAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.orderCode is string
+        && request.resource.data.items is list
+        && request.resource.data.totalAmount is number;
+      allow update: if isConfiguredAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isValidNextOrderStatus(resource.data.status, request.resource.data.status);
+      allow delete: if false;
+    }
+  }
+}

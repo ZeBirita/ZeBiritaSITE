@@ -7,6 +7,9 @@ import { toast } from 'sonner';
 import { Address, typePaymentMethod, PaymentMethods, newAddress } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { formatPrice } from '../utils/price';
+import { useAuth } from '../context/AuthContext';
+import { createOrderCode, saveOrder } from '../data/orders';
+import { localizedErrorMessage } from '../utils/localizedError';
 
 const useGeolocation = () => {
   const [loading, setLoading] = useState(false);
@@ -84,6 +87,8 @@ const getDeliveryFee = (address: Address): number | null => {
 export function Checkout() {
   const navigate = useNavigate();
   const [address, setAddress] = useState<Address>(newAddress);
+  const [phone, setPhone] = useState('');
+  const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<typePaymentMethod>(null);
   const [needChange, setNeedChange] = useState(true);
   const [payingAmountInput, setPayingAmountInput] = useState('');
@@ -99,6 +104,7 @@ export function Checkout() {
   const marker = useRef<any>(null);
 
   const { cart, getTotal, clearCart } = useCart();
+  const { user, profile } = useAuth();
   const { getLocation, loading: loadingLocation } = useGeolocation();
   const { t } = useLanguage();
 
@@ -113,8 +119,10 @@ export function Checkout() {
   const payingAmount = Number(payingAmountInput.replace(',', '.')) || 0;
 
   useEffect(() => {
-    localStorage.removeItem('address');
-  }, []);
+    if (!profile) return;
+    setPhone((current) => current || profile.phone);
+    setAddress((current) => current.street ? current : profile.defaultAddress ?? current);
+  }, [profile]);
 
   useEffect(() => {
     if (!cart.length) navigate('/');
@@ -217,11 +225,14 @@ export function Checkout() {
     box.classList.add('checkout-attention');
   };
 
-  const handleWhatsAppCheckout = () => {
+  const handleWhatsAppCheckout = async () => {
     // Se o botão estiver desabilitado, exibe o toast com a mensagem específica
     if (isConfirmDisabled) {
       if (!address.street) {
         toast.error(t('Por favor, preencha o endereço de entrega para continuar.'));
+        highlightMissingBox(deliveryBoxRef);
+      } else if (!phone.trim()) {
+        toast.error(t('Por favor, preencha o telefone / WhatsApp para continuar.'));
         highlightMissingBox(deliveryBoxRef);
       } else if (paymentMethod === null) {
         toast.error(t('Por favor, selecione uma forma de pagamento para continuar.'));
@@ -233,26 +244,49 @@ export function Checkout() {
       return;
     }
 
+    const selectedPaymentMethod = paymentMethod;
+    if (!selectedPaymentMethod) return;
     setIsProcessing(true);
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const whatsappWindow = isMobile ? null : window.open('about:blank', '_blank');
+    if (whatsappWindow) whatsappWindow.opener = null;
 
-    setTimeout(() => {
-      // Verifica novamente se o botão está desabilitado antes de prosseguir com a lógica de envio
-      // Isso é uma salvaguarda caso o estado mude rapidamente
-      if (isConfirmDisabled) {
-        setIsProcessing(false); // Reseta o estado de processamento
-        // O toast já foi exibido acima, então apenas retorna
-        return;
-      }
-
+    try {
+      const orderCode = createOrderCode();
       const addressText = `${address.street}${address.number ? ', ' + address.number : ''}\n${address.postalCode} ${address.city}`;
 
       const paymentText =
-        paymentMethod == 'mbway' ? 'MB Way' :
-          paymentMethod == 'multibanco' ? 'Multibanco' :
+        selectedPaymentMethod == 'mbway' ? 'MB Way' :
+          selectedPaymentMethod == 'multibanco' ? 'Multibanco' :
             'Dinheiro'
         ;
 
-      let message = `Olá! Gostaria de fazer um pedido:`;
+      if (user) {
+        await saveOrder({
+          orderCode,
+          userId: user.uid,
+          userName: profile?.name || user.displayName || user.email?.split('@')[0] || '',
+          userEmail: user.email ?? '',
+          userPhone: phone.trim(),
+          items: cart.map((item) => ({
+            id: item.drink.id,
+            name: item.drink.name,
+            quantity: item.quantity,
+            unitPrice: item.drink.price,
+          })),
+          productsSubtotal: total,
+          minimumOrderFee: subtotal,
+          deliveryFee: deliveryFee ?? 1,
+          totalAmount: orderTotal,
+          address,
+          paymentMethod: selectedPaymentMethod,
+          notes: notes.trim(),
+          status: 'pending',
+        });
+      }
+
+      let message = 'Olá! Gostaria de fazer um pedido:';
+      message += `\n\nCÓDIGO DO PEDIDO: ${orderCode}`;
       message += `\n\nPRODUTOS:`;
 
       cart.forEach((item) => {
@@ -278,6 +312,8 @@ export function Checkout() {
       message += `\nTaxa de entrega: ${deliveryFeeText}`;
 
       message += `\n\nENDEREÇO DE ENTREGA:\n${addressText}`;
+      message += `\nTelefone / WhatsApp: ${phone.trim()}`;
+      if (notes.trim()) message += `\n\nOBSERVAÇÕES:\n${notes.trim()}`;
 
       if (address.coordinates) {
         message += `\nLocalização (Google Maps): https://www.google.com/maps?q=${address.coordinates.lat},${address.coordinates.lng}`;
@@ -287,19 +323,20 @@ export function Checkout() {
       clearCart();
       toast.success(t('Pedido confirmado! Redirecionando para o WhatsApp...'), { duration: 3000 });
 
-      setTimeout(() => {
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-        if (isMobile) {
-          window.location.href = whatsappUrl; // abre app no celular
-        } else {
-          window.open(whatsappUrl, '_blank'); // abre Web WhatsApp no desktop
-        }
-      }, 1500);
-    }, 2000);
+      if (isMobile) window.location.href = whatsappUrl;
+      else if (whatsappWindow) whatsappWindow.location.href = whatsappUrl;
+      else window.location.href = whatsappUrl;
+    } catch (error) {
+      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+      console.error('Não foi possível registar o pedido antes de abrir o WhatsApp:', error);
+      toast.error(localizedErrorMessage(error, 'Não foi possível registar o pedido. Tente novamente.', t));
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const minPayingAmount = orderTotal;
-  const isConfirmDisabled = !address.street || paymentMethod == null || isProcessing || (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount);
+  const isConfirmDisabled = !address.street || !phone.trim() || paymentMethod == null || isProcessing || (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount);
 
   return (
     <div className="min-h-screen py-14 px-4">
@@ -348,7 +385,7 @@ export function Checkout() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
-                    <label className="block text-sm mb-2">{t('Endereço:')}</label>
+                    <label className="block text-sm mb-2">{t('Endereço*')}</label>
                     <input
                       type="text"
                       value={address.street}
@@ -357,8 +394,8 @@ export function Checkout() {
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
                   </div>
-                  {/*                   <div>
-                    <label className="block text-sm mb-2">Número</label>
+                  <div>
+                    <label className="block text-sm mb-2">{t('Número')}</label>
                     <input
                       type="text"
                       value={address.number}
@@ -366,45 +403,56 @@ export function Checkout() {
                       placeholder="123"
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
-                  </div> */}
-                </div>
-
-                {/*                 <div className="grid gap-4">
-                  <div className="col-span-2">
-                    <label className="block text-sm mb-2">Complemento</label>
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-2">{t('Complemento')}</label>
                     <input
                       type="text"
                       value={address.complement || ''}
                       onChange={(e) => setAddress({ ...address, complement: e.target.value })}
-                      placeholder="Ex: Lote 1 quadra 15"
+                      placeholder={t('Apartamento, referência...')}
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
                   </div>
-                </div> */}
-
-                {/*                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm mb-2">Código Postal *</label>
+                    <label className="block text-sm mb-2">{t('Código Postal')}</label>
                     <input
                       type="text"
                       value={address.postalCode}
                       onChange={(e) => setAddress({ ...address, postalCode: e.target.value })}
-                      placeholder="1250-096"
+                      placeholder="8500-000"
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
                   </div>
-                  <div>
-                    <label className="block text-sm mb-2">Cidade *</label>
+                  <div className="col-span-2">
+                    <label className="block text-sm mb-2">{t('Cidade')}</label>
                     <input
                       type="text"
                       value={address.city}
                       onChange={(e) => setAddress({ ...address, city: e.target.value })}
-                      placeholder="Lisboa"
+                      placeholder="Portimão"
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
                   </div>
-                </div> */}
+                  <div className="col-span-2">
+                    <label className="block text-sm mb-2">{t('Telefone / WhatsApp *')}</label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
+                      placeholder="+351 912 345 678"
+                      className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
+                    />
+                  </div>
+                </div>
               </div>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-border rounded-xl p-6">
+              <label className="block text-sm font-medium">{t('Observações do pedido')}
+                <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} maxLength={500} placeholder={t('Instruções para a entrega (opcional)')} className="mt-2 w-full resize-y rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
+              </label>
             </motion.div>
 
             <motion.div ref={paymentBoxRef} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-card border border-border rounded-xl p-6">
@@ -555,7 +603,7 @@ export function Checkout() {
 
               <div className="border-t border-border pt-4 mb-6 space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="text-muted-foreground">{t('Subtotal')}</span>
                   <span>{formatPrice(total)}</span>
                 </div>
                 {paymentMethod === 'cash' && needChange && (
@@ -575,7 +623,7 @@ export function Checkout() {
                   </span>
                 </div>
                 <div className="flex justify-between items-center pt-2">
-                  <span className="text-lg font-semibold">Total</span>
+                  <span className="text-lg font-semibold">{t('Total')}</span>
                   <span className="text-2xl font-bold text-primary">{formatPrice(orderTotal)}</span>
                 </div>
               </div>
@@ -604,6 +652,8 @@ export function Checkout() {
                 <p className="text-sm text-red-500 text-center mt-2">
                   {!address.street
                     ? t('Por favor, preencha o endereço de entrega para continuar.')
+                    : !phone.trim()
+                      ? t('Por favor, preencha o telefone / WhatsApp para continuar.')
                     : paymentMethod === null
                       ? t('Por favor, selecione uma forma de pagamento para continuar.')
                       : paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount
