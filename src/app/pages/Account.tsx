@@ -1,9 +1,9 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { LogOut, PackageCheck, Save, Shield, ShoppingBag } from 'lucide-react';
+import { Loader2, LogOut, PackageCheck, RefreshCw, Save, Shield, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { Address, newAddress } from '../types';
-import { Order, OrderStatus, getOrdersForUser } from '../data/orders';
+import { Order, OrderStatus, subscribeOrdersForUser } from '../data/orders';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../utils/price';
@@ -17,6 +17,8 @@ const statusNames: Record<OrderStatus, string> = {
   completed: 'Concluído',
   cancelled: 'Cancelado',
 };
+
+type OrderSyncStatus = 'syncing' | 'synced' | 'error';
 
 function formatDate(value: Order['createdAt'], locale: string, t: (text: string) => string) {
   if (!value) return t('Data indisponível');
@@ -39,11 +41,17 @@ export function Account() {
   const { user, profile, isAdmin, saveProfile, signOutUser } = useAuth();
   const { drinks, addToCart } = useCart();
   const { language, t } = useLanguage();
+  const translateRef = useRef(t);
+  translateRef.current = t;
+  const activeUserIdRef = useRef<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState<Address>(newAddress);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [syncStatus, setSyncStatus] = useState<OrderSyncStatus>('syncing');
+  const [syncError, setSyncError] = useState('');
+  const [hasFinishedInitialCheck, setHasFinishedInitialCheck] = useState(false);
+  const [retryAttempt, setRetryAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -54,17 +62,102 @@ export function Account() {
   }, [profile]);
 
   useEffect(() => {
-    if (!user) return;
+    const userId = user?.uid;
+    if (!userId) {
+      activeUserIdRef.current = null;
+      setOrders([]);
+      setSyncStatus('syncing');
+      setSyncError('');
+      setHasFinishedInitialCheck(false);
+      return;
+    }
+
+    if (activeUserIdRef.current !== userId) {
+      activeUserIdRef.current = userId;
+      setOrders([]);
+      setHasFinishedInitialCheck(false);
+    }
+
     let active = true;
-    getOrdersForUser(user.uid)
-      .then((result) => { if (active) setOrders(result); })
-      .catch((error) => {
-        console.error('Não foi possível carregar o histórico de pedidos:', error);
-        toast.error(localizedErrorMessage(error, 'Não foi possível carregar os pedidos.', t));
-      })
-      .finally(() => { if (active) setLoadingOrders(false); });
-    return () => { active = false; };
-  }, [user]);
+    let hasTimedOut = false;
+    let unsubscribe: (() => void) | undefined;
+    const timeoutId = window.setTimeout(() => {
+      if (!active) return;
+      hasTimedOut = true;
+      setHasFinishedInitialCheck(true);
+      setSyncStatus('error');
+      setSyncError(translateRef.current(
+        'Não foi possível sincronizar pedidos em 10 segundos. Os dados em cache foram mantidos.',
+      ));
+    }, 10_000);
+
+    setSyncStatus('syncing');
+    setSyncError('');
+
+    try {
+      unsubscribe = subscribeOrdersForUser(
+        userId,
+        (nextOrders, fromCache) => {
+          if (!active) return;
+          setOrders(nextOrders);
+
+          if (fromCache) {
+            if (nextOrders.length > 0) setHasFinishedInitialCheck(true);
+            if (!hasTimedOut) {
+              setSyncError('');
+              setSyncStatus('syncing');
+            }
+            return;
+          }
+
+          hasTimedOut = false;
+          window.clearTimeout(timeoutId);
+          setHasFinishedInitialCheck(true);
+          setSyncError('');
+          setSyncStatus('synced');
+        },
+        (error) => {
+          if (!active) return;
+          window.clearTimeout(timeoutId);
+          console.error('Não foi possível sincronizar o histórico de pedidos:', error);
+          setHasFinishedInitialCheck(true);
+          setSyncStatus('error');
+          setSyncError(translateRef.current(
+            localizedErrorMessage(
+              error,
+              'Falha ao sincronizar pedidos. Verifique a ligação ou as permissões do Firestore; os dados em cache foram mantidos.',
+              translateRef.current,
+            ),
+          ));
+        },
+      );
+    } catch (error) {
+      window.clearTimeout(timeoutId);
+      console.error('Não foi possível iniciar a sincronização do histórico de pedidos:', error);
+      setHasFinishedInitialCheck(true);
+      setSyncStatus('error');
+      setSyncError(translateRef.current(
+        localizedErrorMessage(
+          error,
+          'Falha ao sincronizar pedidos. Verifique a ligação ou as permissões do Firestore; os dados em cache foram mantidos.',
+          translateRef.current,
+        ),
+      ));
+    }
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+      unsubscribe?.();
+    };
+  }, [user?.uid, retryAttempt]);
+
+  const orderSyncLabel = syncStatus === 'syncing'
+    ? 'Sincronizando pedidos...'
+    : syncStatus === 'synced'
+      ? 'Pedidos atualizados'
+      : 'Falha na sincronização dos pedidos';
+  const showInitialOrderLoading = !hasFinishedInitialCheck && orders.length === 0;
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -155,10 +248,50 @@ export function Account() {
         </section>
 
         <section className="rounded-xl border border-border bg-card p-5 sm:p-7">
-          <h2 className="mb-5 flex items-center gap-2 text-2xl font-bold"><PackageCheck className="h-6 w-6 text-primary" /> {t('Meus Pedidos')}</h2>
-          {loadingOrders ? <p className="text-muted-foreground">{t('A carregar o histórico...')}</p> : orders.length === 0 ? (
+          <h2 className="mb-5 flex items-center gap-2 text-2xl font-bold">
+            <PackageCheck className="h-6 w-6 text-primary" />
+            {t('Meus Pedidos')}
+            <span
+              aria-label={t(orderSyncLabel)}
+              title={t(orderSyncLabel)}
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                syncStatus === 'syncing'
+                  ? 'animate-pulse bg-orange-400'
+                  : syncStatus === 'synced'
+                    ? 'bg-green-500'
+                    : 'bg-red-500'
+              }`}
+            />
+          </h2>
+
+          {syncStatus === 'syncing' && (
+            <p role="status" className="mb-4 text-sm text-muted-foreground">
+              {t('A verificar a ligação ao servidor. O histórico em cache, quando disponível, continua visível.')}
+            </p>
+          )}
+
+          {syncStatus === 'error' && (
+            <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+              <p>{syncError}</p>
+              <button
+                type="button"
+                onClick={() => setRetryAttempt((attempt) => attempt + 1)}
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-red-300/40 px-3 py-2 font-medium hover:bg-red-500/10"
+              >
+                <RefreshCw className="h-4 w-4" />
+                {t('Tentar novamente')}
+              </button>
+            </div>
+          )}
+
+          {showInitialOrderLoading ? (
+            <p role="status" className="flex items-center gap-2 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t('A carregar o histórico...')}
+            </p>
+          ) : orders.length === 0 && syncStatus !== 'error' ? (
             <p className="text-muted-foreground">{t('Ainda não tem pedidos registados.')}</p>
-          ) : (
+          ) : orders.length > 0 ? (
             <div className="space-y-4">
               {orders.map((order) => (
                 <article key={order.id} className="rounded-lg border border-border p-4">
@@ -181,7 +314,7 @@ export function Account() {
                 </article>
               ))}
             </div>
-          )}
+          ) : null}
         </section>
       </div>
     </div>

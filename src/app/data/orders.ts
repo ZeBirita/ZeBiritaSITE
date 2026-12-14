@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   getDocs,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -9,6 +10,7 @@ import {
   where,
   doc,
   type DocumentData,
+  type FirestoreError,
   type QuerySnapshot,
 } from 'firebase/firestore';
 import { Address, typePaymentMethod } from '../types';
@@ -66,14 +68,23 @@ function mapOrders(snapshot: QuerySnapshot<DocumentData>) {
   })) as Order[];
 }
 
-export async function getOrdersForUser(userId: string) {
+export function subscribeOrdersForUser(
+  userId: string,
+  onOrders: (orders: Order[], fromCache: boolean) => void,
+  onError: (error: FirestoreError) => void,
+) {
   const { db: firestore } = requireFirebase();
   const ordersQuery = query(
     collection(firestore, 'orders'),
     where('userId', '==', userId),
     orderBy('createdAt', 'desc'),
   );
-  return mapOrders(await getDocs(ordersQuery));
+  return onSnapshot(
+    ordersQuery,
+    { includeMetadataChanges: true },
+    (snapshot) => onOrders(mapOrders(snapshot), snapshot.metadata.fromCache),
+    onError,
+  );
 }
 
 export async function getAllOrders() {

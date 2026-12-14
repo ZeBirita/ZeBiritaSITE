@@ -11,6 +11,8 @@ const errorTranslations: Record<string, string> = {
   'auth/too-many-requests': 'Demasiadas tentativas. Tente novamente mais tarde.',
   'auth/operation-not-allowed': 'Este método de autenticação não está ativo.',
   'permission-denied': 'Não tem permissão para esta operação.',
+  'failed-precondition': 'O Firestore não conseguiu executar a consulta. Verifique se o índice necessário está ativo.',
+  'deadline-exceeded': 'A verificação do servidor demorou demasiado. Verifique a ligação e tente novamente.',
   'unauthenticated': 'A sua sessão expirou. Inicie sessão novamente.',
   'unavailable': 'Serviço indisponível. Tente novamente.',
 };
