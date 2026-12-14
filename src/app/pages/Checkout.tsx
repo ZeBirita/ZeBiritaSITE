@@ -125,6 +125,15 @@ export function Checkout() {
   }, [profile]);
 
   useEffect(() => {
+    if (paymentMethod !== 'cash' || !cashDetailsBoxRef.current) return;
+
+    const box = cashDetailsBoxRef.current;
+    const headerHeight = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
+    const top = window.scrollY + box.getBoundingClientRect().top - headerHeight - 16;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }, [paymentMethod]);
+
+  useEffect(() => {
     if (!cart.length) navigate('/');
   }, [cart, navigate])
 
@@ -459,29 +468,24 @@ export function Checkout() {
               <h2 className="text-xl font-bold mb-4">{t('Forma de Pagamento')}</h2>
               <div className="space-y-3">
                 {PaymentMethods.map((method) => (
-                  <motion.a
+                  <motion.button
                     key={method.id}
-                    href={`#${method.id}`}
-                    className="flex gap-4"
+                    type="button"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setPaymentMethod(method.id)}
+                    className={`w-full p-4 rounded-lg border-2 transition-all flex items-center gap-4 ${paymentMethod === method.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                      }`}
                   >
-                    <motion.button
-                      key={method.id}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => setPaymentMethod(method.id)}
-                      className={`w-full p-4 rounded-lg border-2 transition-all flex items-center gap-4 ${paymentMethod === method.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
-                        }`}
-                    >
-                      <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${paymentMethod === method.id ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}>
-                        <method.icon className="w-6 h-6" />
-                      </div>
-                      <div className="flex-1 text-left">
-                        <h3 className="font-semibold">{t(method.name)}</h3>
-                        <p className="text-sm text-muted-foreground">{t(method.description)}</p>
-                      </div>
-                      {paymentMethod === method.id && <Check className="w-6 h-6 text-primary" />}
-                    </motion.button>
-                  </motion.a>
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${paymentMethod === method.id ? 'bg-primary text-primary-foreground' : 'bg-secondary'}`}>
+                      <method.icon className="w-6 h-6" />
+                    </div>
+                    <div className="flex-1 text-left">
+                      <h3 className="font-semibold">{t(method.name)}</h3>
+                      <p className="text-sm text-muted-foreground">{t(method.description)}</p>
+                    </div>
+                    {paymentMethod === method.id && <Check className="w-6 h-6 text-primary" />}
+                  </motion.button>
                 ))}
               </div>
             </motion.div>
