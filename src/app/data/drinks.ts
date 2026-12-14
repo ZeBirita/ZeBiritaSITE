@@ -297,7 +297,7 @@ export const drinks: Drink[] = [
   },
   {
     id: '22',
-    name: 'Combo 15x Somersby - 25cl',
+    name: 'Combo 15x Somersby - 20cl',
     category: 'combo',
     price: 15.00,
     image: '/assets/Somersby20clpack.jpg',

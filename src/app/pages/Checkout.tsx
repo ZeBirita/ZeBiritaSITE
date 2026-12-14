@@ -84,6 +84,40 @@ const getDeliveryFee = (address: Address): number | null => {
   return null;
 };
 
+const groupPhoneDigits = (digits: string) => (digits.match(/\d{1,3}/g) ?? []).join(' ');
+
+const formatPhone = (value: string) => {
+  const input = value.trimStart();
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return input.startsWith('+') ? '+' : '';
+  if (!input.startsWith('+')) return groupPhoneDigits(digits.slice(0, 9));
+
+  const separatorIndex = input.search(/\s/);
+  if (separatorIndex >= 0) {
+    const countryCode = input.slice(1, separatorIndex).replace(/\D/g, '').slice(0, 3);
+    const nationalNumber = input.slice(separatorIndex + 1).replace(/\D/g, '').slice(0, 9);
+    return `+${countryCode} ${groupPhoneDigits(nationalNumber)}`;
+  }
+
+  if (digits.length <= 3) return `+${digits}`;
+  return `+${digits.slice(0, 3)} ${groupPhoneDigits(digits.slice(3, 12))}`;
+};
+
+const hasCompletePhone = (value: string) => {
+  const input = value.trimStart();
+  if (!input.startsWith('+')) return value.replace(/\D/g, '').length === 9;
+
+  const separatorIndex = input.search(/\s/);
+  const countryCode = separatorIndex >= 0
+    ? input.slice(1, separatorIndex).replace(/\D/g, '')
+    : input.slice(1).replace(/\D/g, '').slice(0, 3);
+  const nationalNumber = separatorIndex >= 0
+    ? input.slice(separatorIndex + 1).replace(/\D/g, '')
+    : input.slice(1).replace(/\D/g, '').slice(countryCode.length);
+
+  return countryCode.length > 0 && countryCode.length <= 3 && nationalNumber.length === 9;
+};
+
 export function Checkout() {
   const navigate = useNavigate();
   const [address, setAddress] = useState<Address>(newAddress);
@@ -120,7 +154,11 @@ export function Checkout() {
 
   useEffect(() => {
     if (!profile) return;
-    setPhone((current) => current || profile.phone);
+    setPhone((current) => {
+      if (current || !profile.phone) return current;
+      const savedPhone = profile.phone.trim();
+      return formatPhone(savedPhone.startsWith('+') ? savedPhone : `+351 ${savedPhone}`);
+    });
     setAddress((current) => current.street ? current : profile.defaultAddress ?? current);
   }, [profile]);
 
@@ -240,7 +278,7 @@ export function Checkout() {
       if (!address.street) {
         toast.error(t('Por favor, preencha o endereço de entrega para continuar.'));
         highlightMissingBox(deliveryBoxRef);
-      } else if (!phone.trim()) {
+      } else if (!hasCompletePhone(phone)) {
         toast.error(t('Por favor, preencha o telefone / WhatsApp para continuar.'));
         highlightMissingBox(deliveryBoxRef);
       } else if (paymentMethod === null) {
@@ -345,7 +383,7 @@ export function Checkout() {
   };
 
   const minPayingAmount = orderTotal;
-  const isConfirmDisabled = !address.street || !phone.trim() || paymentMethod == null || isProcessing || (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount);
+  const isConfirmDisabled = !address.street || !hasCompletePhone(phone) || paymentMethod == null || isProcessing || (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount);
 
   return (
     <div className="min-h-screen py-14 px-4">
@@ -403,7 +441,7 @@ export function Checkout() {
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
                   </div>
-                  <div>
+                  {/* <div>
                     <label className="block text-sm mb-2">{t('Número')}</label>
                     <input
                       type="text"
@@ -412,8 +450,8 @@ export function Checkout() {
                       placeholder="123"
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
-                  </div>
-                  <div>
+                  </div> */}
+                  {/* <div>
                     <label className="block text-sm mb-2">{t('Complemento')}</label>
                     <input
                       type="text"
@@ -422,8 +460,8 @@ export function Checkout() {
                       placeholder={t('Apartamento, referência...')}
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
-                  </div>
-                  <div>
+                  </div> */}
+                  {/* <div>
                     <label className="block text-sm mb-2">{t('Código Postal')}</label>
                     <input
                       type="text"
@@ -432,8 +470,8 @@ export function Checkout() {
                       placeholder="8500-000"
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
-                  </div>
-                  <div className="col-span-2">
+                  </div> */}
+                  <div>
                     <label className="block text-sm mb-2">{t('Cidade')}</label>
                     <input
                       type="text"
@@ -443,14 +481,16 @@ export function Checkout() {
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
                   </div>
-                  <div className="col-span-2">
+                  <div>
                     <label className="block text-sm mb-2">{t('Telefone / WhatsApp *')}</label>
                     <input
                       type="tel"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onFocus={() => setPhone((current) => current || '+351 ')}
+                      onChange={(e) => setPhone(formatPhone(e.target.value))}
                       autoComplete="tel"
                       placeholder="+351 912 345 678"
+                      inputMode="tel"
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
                     />
                   </div>
@@ -460,7 +500,7 @@ export function Checkout() {
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-border rounded-xl p-6">
               <label className="block text-sm font-medium">{t('Observações do pedido')}
-                <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} maxLength={500} placeholder={t('Instruções para a entrega (opcional)')} className="mt-2 w-full resize-y rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
+                <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} maxLength={500} placeholder={t('Instruções para a entrega ou alterações no pedido (opcional)')} className="mt-2 w-full resize-y rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
               </label>
             </motion.div>
 
@@ -656,7 +696,7 @@ export function Checkout() {
                 <p className="text-sm text-red-500 text-center mt-2">
                   {!address.street
                     ? t('Por favor, preencha o endereço de entrega para continuar.')
-                    : !phone.trim()
+                    : !hasCompletePhone(phone)
                       ? t('Por favor, preencha o telefone / WhatsApp para continuar.')
                     : paymentMethod === null
                       ? t('Por favor, selecione uma forma de pagamento para continuar.')

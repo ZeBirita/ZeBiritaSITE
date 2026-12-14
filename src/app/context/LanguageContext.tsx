@@ -179,7 +179,7 @@ const translations: Record<string, string> = {
   'atualizado.': 'updated.',
   'Telefone / WhatsApp *': 'Phone / WhatsApp *',
   'Observações do pedido': 'Order notes',
-  'Instruções para a entrega (opcional)': 'Delivery instructions (optional)',
+  'Instruções para a entrega ou alterações no pedido (opcional)': 'Delivery instructions or order changes (optional)',
   'Por favor, preencha o telefone / WhatsApp para continuar.': 'Please enter a phone number / WhatsApp to continue.',
   'Não foi possível registar o pedido. Tente novamente.': 'Could not save your order. Please try again.',
   'Não foi possível registar o pedido antes de abrir o WhatsApp:': 'Could not save the order before opening WhatsApp:',
