@@ -93,12 +93,8 @@ export const categories = [
   { id: 'sidra', name: 'Sidra', icon: '🍏' },
   /*   { id: 'whisky', name: 'Whisky', icon: '🥃' }, */
   { id: 'vinho', name: 'Vinho', icon: '🍷' },
-  { id: 'refrigerante', name: 'Refrigerante', icon: '🥤' },
   { id: 'energetico', name: 'Energético', icon: '⚡' },
-  /*   { id: 'champagne', name: 'Champagne', icon: '🍾' }, */
-  { id: 'vodka', name: 'Vodka', icon: '🍸' },
-  { id: 'gin', name: 'Gin', icon: '🍸' },
-  /*   { id: 'tequila', name: 'Tequila', icon: '🍋‍🟩' }, */
-  /*   { id: 'suco', name: 'Sucos', icon: '🍹' }, */
+  { id: 'destilado', name: 'Destilados', icon: '🥃' },
+  { id: 'refrigerante', name: 'Refrigerante', icon: '🥤' },
   { id: 'agua', name: 'Água', icon: '💧' }
 ];

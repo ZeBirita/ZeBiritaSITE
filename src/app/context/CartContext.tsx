@@ -20,6 +20,7 @@ declare global {
 }
 
 type MenuSyncStatus = 'loading' | 'ready' | 'error';
+const MENU_CACHE_KEY = 'ze-birita-menu-cache-v1';
 
 interface CartContextType {
   cart: CartItem[];
@@ -53,14 +54,45 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const apiUrl = import.meta.env.VITE_SHEETS_API_URL?.trim();
+    const controller = new AbortController();
+    let isSyncing = false;
+
+    const applyMenu = (payload: unknown) => {
+      const { products, openingHours: nextOpeningHours } = parseSheetsMenu(payload);
+      const nextAvailability: Record<string, boolean> = {};
+      const nextDrinks = staticDrinks.map((drink) => {
+        const sheetItem = products.get(drink.id);
+        if (!sheetItem) return drink;
+
+        nextAvailability[drink.id] = sheetItem.available;
+        return { ...drink, price: sheetItem.price };
+      });
+
+      setDrinks(nextDrinks);
+      const currentDrinksById = new Map(nextDrinks.map((drink) => [drink.id, drink]));
+      setCart((previousCart) => previousCart.map((item) => {
+        const currentDrink = currentDrinksById.get(item.drink.id);
+        return currentDrink ? { ...item, drink: currentDrink } : item;
+      }));
+      setAvailability(nextAvailability);
+      setOpeningHours(nextOpeningHours);
+      setHasLoadedMenu(true);
+    };
+
+    try {
+      const cachedMenu = window.localStorage.getItem(MENU_CACHE_KEY);
+      if (cachedMenu) applyMenu(JSON.parse(cachedMenu));
+      else setHasLoadedMenu(true);
+    } catch (error) {
+      console.warn('O cache local do cardápio está indisponível ou inválido.', error);
+      setHasLoadedMenu(true);
+    }
+
     if (!apiUrl) {
       setMenuSyncError('Configure VITE_SHEETS_API_URL com a URL publicada do Apps Script.');
       setMenuSyncStatus('error');
-      return;
+      return () => controller.abort();
     }
-
-    const controller = new AbortController();
-    let isSyncing = false;
 
     const syncMenu = async () => {
       if (isSyncing) return;
@@ -72,36 +104,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
           throw new Error(`A API do cardápio respondeu com HTTP ${response.status}.`);
         }
 
-        const { products, openingHours: nextOpeningHours } = parseSheetsMenu(await response.json());
-        const nextAvailability: Record<string, boolean> = {};
-        const nextDrinks = staticDrinks.map((drink) => {
-          const sheetItem = products.get(drink.id);
-          if (!sheetItem) return drink;
-
-          nextAvailability[drink.id] = sheetItem.available;
-          return { ...drink, price: sheetItem.price };
-        });
-
-        setDrinks(nextDrinks);
-        const currentDrinksById = new Map(nextDrinks.map((drink) => [drink.id, drink]));
-        setCart((previousCart) => previousCart.map((item) => {
-          const currentDrink = currentDrinksById.get(item.drink.id);
-          return currentDrink ? { ...item, drink: currentDrink } : item;
-        }));
-        setAvailability(nextAvailability);
-        setOpeningHours(nextOpeningHours);
-        setHasLoadedMenu(true);
+        const payload: unknown = await response.json();
+        applyMenu(payload);
+        try {
+          window.localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(payload));
+        } catch (error) {
+          console.warn('Não foi possível guardar o cardápio no armazenamento local.', error);
+        }
         setMenuSyncError(null);
         setMenuSyncStatus('ready');
       } catch (error) {
         if (controller.signal.aborted) return;
 
         console.error('Falha ao sincronizar o cardápio com o Google Sheets:', error);
-        setMenuSyncError(
-          error instanceof Error
-            ? error.message
-            : 'Não foi possível sincronizar o cardápio com o Google Sheets.',
-        );
+        setMenuSyncError(error instanceof Error ? error.message : 'Não foi possível sincronizar o cardápio com o Google Sheets.');
         setMenuSyncStatus('error');
       } finally {
         isSyncing = false;

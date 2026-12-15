@@ -1,4 +1,4 @@
-import { ShoppingCart, Star, X } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, X } from 'lucide-react';
 import { Drink } from '../types';
 import { useCart } from '../context/CartContext';
 import { motion } from 'motion/react';
@@ -12,12 +12,14 @@ interface DrinkCardProps {
   drink: Drink;
   isAvailable: boolean;
   isStoreOpen: boolean;
+  isSyncPending: boolean;
   canAddToCart: boolean;
 }
 
-export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: DrinkCardProps) {
+export function DrinkCard({ drink, isAvailable, isStoreOpen, isSyncPending, canAddToCart }: DrinkCardProps) {
   const { addToCart } = useCart();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [quantity, setQuantity] = useState(1);
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: Dri
   }, [isExpanded]);
 
   const handleAddToCart = () => {
-    if (!addToCart(drink)) {
+    if (!addToCart(drink, quantity)) {
       toast.error(
         !isStoreOpen
           ? t('Estamos fora do horário de funcionamento.')
@@ -47,17 +49,7 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: Dri
       );
       return;
     }
-    toast.success(`${drink.name} ${t('adicionado ao carrinho!')}`, {
-      duration: 2000,
-    });
-  };
-
-  const handleAddToCart10 = () => {
-    if (!addToCart(drink, 10)) {
-      toast.error(t('Este produto está indisponível ou o cardápio ainda não foi sincronizado.'));
-      return;
-    }
-    toast.success(`10x ${drink.name} ${t('adicionados ao carrinho!')}`, {
+    toast.success(`${quantity}x ${drink.name} ${t(quantity === 1 ? 'adicionado ao carrinho!' : 'adicionados ao carrinho!')}`, {
       duration: 2000,
     });
   };
@@ -67,9 +59,9 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: Dri
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -8 }}
-      className="bg-card border border-border rounded-xl overflow-hidden group h-full flex flex-col"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] transition-colors hover:border-amber-400/25"
     >
-      <div className="relative h-80 overflow-hidden bg-secondary">
+      <div className="relative aspect-square overflow-hidden bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,.07),transparent_72%)] p-2 sm:p-3">
         <img
           src={drink.image}
           alt={drink.name}
@@ -79,23 +71,24 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: Dri
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') setIsExpanded(true);
           }}
-          className="w-full h-full object-cover cursor-pointer group-hover:scale-110 transition-transform duration-500"
+          className="h-full w-full cursor-zoom-in object-contain transition-transform duration-500 group-hover:scale-105"
         />
         {drink.featured && (
-          <div className="absolute top-3 right-3 bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-bold">
-            {t('Destaque')}
+          <div className="absolute left-2 top-2 rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-[10px] font-bold text-amber-200 sm:left-3 sm:top-3 sm:text-xs">
+            {t(drink.category === 'combo' || (Array.isArray(drink.category) && drink.category.includes('combo')) ? 'Combo Gelado' : 'Mais Pedido')}
           </div>
         )}
         {!canAddToCart && (
-          <div className="absolute bottom-3 left-3 rounded-full bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground">
-            {!isStoreOpen
+          <div className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-zinc-300 backdrop-blur sm:bottom-3 sm:left-3 sm:text-xs">
+            {isSyncPending
+              ? t('Sincronização pendente')
+              : !isStoreOpen
               ? t('Fora do horário')
               : !isAvailable
                 ? t('Indisponível')
                 : t('Sincronização pendente')}
           </div>
         )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
 
       {isExpanded && createPortal(
@@ -108,7 +101,7 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: Dri
         >
           <div
             className="relative max-h-[90vh] w-full max-w-3xl overflow-auto rounded-xl bg-card shadow-2xl"
-            onClick={() => setIsExpanded(false)}
+            onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
@@ -140,19 +133,19 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: Dri
         document.body,
       )}
 
-      <div className="p-5 flex-1 flex flex-col">
-        <div className="flex items-start justify-between mb-2">
-          <div>
-            <h3 className="font-semibold text-foreground mb-1 group-hover:text-primary transition-colors min-h-[2rem] line-clamp-2 sm:line-clamp-2">
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-0.5 sm:px-4 sm:pb-4 sm:pt-1">
+        <div className="mb-2 flex items-start justify-between">
+          <div className="min-w-0">
+            <h3 className="mb-1 line-clamp-2 min-h-10 text-sm font-bold text-zinc-100 transition-colors group-hover:text-amber-300 sm:text-base">
               {t(drink.name.replaceAll('Combo', t('Combo')))}
             </h3>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[11px] text-zinc-500 sm:text-xs">
               {drink.volume} • {t(drink.origin)}
             </p>
           </div>
         </div>
 
-        <p className="hidden sm:block text-sm text-muted-foreground mb-3 min-h-[50px] line-clamp-2">
+        <p className="mt-1 hidden min-h-10 line-clamp-2 text-sm text-zinc-500 sm:block">
           {t(drink.description)}
         </p>
 
@@ -168,31 +161,38 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: Dri
           </span>
         </div> */}
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0 mt-auto">
-          <div>
-            <span className="text-xl sm:text-2xl font-bold text-primary">
+        <div className="mt-auto flex flex-col gap-3 pt-4">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-lg font-extrabold text-amber-300 sm:text-2xl">
               {formatPrice(drink.price)}
             </span>
+            <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/20 p-0.5">
+              <button type="button" aria-label={t('Diminuir quantidade')} onClick={() => setQuantity((current) => Math.max(1, current - 1))} className="rounded-md p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white">
+                <Minus className="h-3 w-3" />
+              </button>
+              <span className="min-w-4 text-center text-xs font-semibold">{quantity}</span>
+              <button type="button" aria-label={t('Aumentar quantidade')} onClick={() => setQuantity((current) => Math.min(99, current + 1))} className="rounded-md p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white">
+                <Plus className="h-3 w-3" />
+              </button>
+            </div>
           </div>
-          <div className="flex flex-col gap-2 w-full sm:w-auto">
+          <div className="w-full">
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={handleAddToCart}
               disabled={!canAddToCart}
               aria-disabled={!canAddToCart}
-              aria-label={canAddToCart ? t('Adicionar') : !isStoreOpen ? t('Fora do horário') : t('Indisponível')}
-              className="bg-primary hover:bg-primary/90 
-                 text-primary-foreground 
-                 px-2 py-3 rounded-lg flex items-center justify-center gap-1 text-xs
-                 sm:px-4 sm:py-2 sm:gap-2 sm:text-sm
-                 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+              aria-label={canAddToCart ? t('Adicionar') : isSyncPending ? t('Sincronização pendente') : !isStoreOpen ? t('Fora do horário') : t('Indisponível')}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-2 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 sm:py-3 sm:text-sm"
             >
               <ShoppingCart className="w-4 h-4" />
-              <span className="text-sm">
+              <span className="truncate">
                 {canAddToCart
                   ? t('Adicionar')
-                  : !isStoreOpen
+                  : isSyncPending
+                    ? t('Sincronização pendente')
+                    : !isStoreOpen
                     ? t('Fora do horário')
                     : !isAvailable
                       ? t('Indisponível')
@@ -200,19 +200,6 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, canAddToCart }: Dri
               </span>
             </motion.button>
 
-            {/* <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handleAddToCart10}
-              className="bg-secondary hover:bg-secondary/80 
-                 text-secondary-foreground border border-border
-                 px-2 py-1 rounded-lg flex items-center justify-center gap-1 text-xs
-                 sm:px-4 sm:py-2 sm:gap-2 sm:text-sm
-                 transition-colors cursor-pointer"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span className="text-sm">{t('Adicionar 10x')}</span>
-            </motion.button> */}
           </div>
         </div>
       </div>

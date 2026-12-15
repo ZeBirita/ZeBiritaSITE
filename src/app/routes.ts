@@ -1,15 +1,15 @@
 import { createBrowserRouter } from 'react-router';
-import { createElement } from 'react';
+import { createElement, lazy } from 'react';
 import { Root } from './Root';
-import { Home } from './pages/Home';
-import { Products } from './pages/Products';
-import { Cart } from './pages/Cart';
-import { Checkout } from './pages/Checkout';
-import { OurWork } from './pages/OurWork';
-import { Login } from './pages/Login';
-import { Account } from './pages/Account';
-import { Admin } from './pages/Admin';
 import { ProtectedRoute } from './components/ProtectedRoute';
+
+const Home = lazy(() => import('./pages/Home').then(({ Home }) => ({ default: Home })));
+const Products = lazy(() => import('./pages/Products').then(({ Products }) => ({ default: Products })));
+const Checkout = lazy(() => import('./pages/Checkout').then(({ Checkout }) => ({ default: Checkout })));
+const OurWork = lazy(() => import('./pages/OurWork').then(({ OurWork }) => ({ default: OurWork })));
+const Login = lazy(() => import('./pages/Login').then(({ Login }) => ({ default: Login })));
+const Account = lazy(() => import('./pages/Account').then(({ Account }) => ({ default: Account })));
+const Admin = lazy(() => import('./pages/Admin').then(({ Admin }) => ({ default: Admin })));
 
 export const router = createBrowserRouter([
   {
@@ -18,9 +18,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: Home },
       { path: 'produtos', Component: Products },
-      { path: 'carrinho', Component: Cart },
       { path: 'checkout', Component: Checkout },
       { path: 'OurWork', Component: OurWork },
+      { path: 'como-funciona', Component: OurWork },
       { path: 'login', Component: Login },
       {
         path: 'minha-conta',

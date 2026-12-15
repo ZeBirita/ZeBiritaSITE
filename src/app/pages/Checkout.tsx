@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { CreditCard, Smartphone, Wallet, MessageCircle, Check, MapPin, Loader2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -56,32 +56,32 @@ const getAddressFromCoords = async (lat: number, lng: number): Promise<Address> 
   };
 };
 
-const getDeliveryFee = (address: Address): number | null => {
-  const normalizedAddress = `${address.city} ${address.street}`
+const deliveryCities = ['Portimão', 'Alvor', 'Ferragudo', 'Parchal', 'Outras localidades'] as const;
+
+const normalizeCityName = (city: string) =>
+  city
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[.,]/g, ' ')
-    .replace(/\s+/g, ' ')
+    .trim()
     .toLocaleLowerCase();
 
-  const hasCity = (city: string) => normalizedAddress.includes(city);
-  const isPortimaoAlvorRoad = hasCity('portimao') &&
-    (normalizedAddress.includes('estrada de alvor') ||
-      normalizedAddress.includes('estr de alvor') ||
-      normalizedAddress.includes('estr. de alvor'));
+const getDeliveryCity = (city: string) => {
+  if (!city.trim()) return '';
+  return deliveryCities.find((deliveryCity) => normalizeCityName(deliveryCity) === normalizeCityName(city))
+    ?? 'Outras localidades';
+};
 
-  if (isPortimaoAlvorRoad) return 1;
-  if (
-    hasCity('alvor') ||
-    hasCity('auvor') ||
-    hasCity('parchal') ||
-    hasCity('parchau') ||
-    hasCity('parxau') ||
-    hasCity('parshal') ||
-    hasCity('ferragudo')
-  ) return 3;
-  if (hasCity('portimao')) return 1;
-  return null;
+const getDeliveryFee = (city: string): number | null => {
+  switch (city) {
+    case 'Portimão':
+      return 1;
+    case 'Alvor':
+    case 'Ferragudo':
+    case 'Parchal':
+      return 3;
+    default:
+      return null;
+  }
 };
 
 const groupPhoneDigits = (digits: string) => (digits.match(/\d{1,3}/g) ?? []).join(' ');
@@ -120,6 +120,7 @@ const hasCompletePhone = (value: string) => {
 
 export function Checkout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [address, setAddress] = useState<Address>(newAddress);
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
@@ -142,10 +143,31 @@ export function Checkout() {
   const { getLocation, loading: loadingLocation } = useGeolocation();
   const { t } = useLanguage();
 
+  useEffect(() => {
+    const quickCheckout = location.state?.quickCheckout as {
+      address?: Address;
+      paymentMethod?: typePaymentMethod;
+    } | undefined;
+    if (!quickCheckout) return;
+
+    if (quickCheckout.address) {
+      setAddress((current) => current.street
+        ? current
+        : {
+            ...newAddress,
+            ...quickCheckout.address,
+            city: quickCheckout.address.city ? getDeliveryCity(quickCheckout.address.city) : '',
+          });
+    }
+    if (quickCheckout.paymentMethod) {
+      setPaymentMethod((current) => current ?? quickCheckout.paymentMethod ?? null);
+    }
+  }, [location.state]);
+
   const total = getTotal();
   const subtotal = total >= 10 ? 0 : 10 - total;
   const baseTotal = total + subtotal;
-  const deliveryFee = getDeliveryFee(address);
+  const deliveryFee = getDeliveryFee(address.city);
   const deliveryFeeText = deliveryFee === null
     ? `${formatPrice(1)} (${t('a confirmar')})`
     : formatPrice(deliveryFee);
@@ -159,7 +181,10 @@ export function Checkout() {
       const savedPhone = profile.phone.trim();
       return formatPhone(savedPhone.startsWith('+') ? savedPhone : `+351 ${savedPhone}`);
     });
-    setAddress((current) => current.street ? current : profile.defaultAddress ?? current);
+    setAddress((current) => {
+      if (current.street || !profile.defaultAddress) return current;
+      return { ...profile.defaultAddress, city: getDeliveryCity(profile.defaultAddress.city) };
+    });
   }, [profile]);
 
   useEffect(() => {
@@ -220,7 +245,12 @@ export function Checkout() {
         const { lat, lng } = event.target.getLatLng();
         try {
           const newAddressData = await getAddressFromCoords(lat, lng);
-          setAddress(prev => ({ ...newAddressData, number: prev.number, complement: prev.complement }));
+          setAddress(prev => ({
+            ...newAddressData,
+            city: getDeliveryCity(newAddressData.city),
+            number: prev.number,
+            complement: prev.complement,
+          }));
         } catch (e) {
           console.error("Erro ao atualizar endereço via arraste", e);
         }
@@ -244,7 +274,7 @@ export function Checkout() {
       const position = await getLocation();
       const { latitude, longitude } = position.coords;
       const realAddress = await getAddressFromCoords(latitude, longitude);
-      setAddress(realAddress);
+      setAddress({ ...realAddress, city: getDeliveryCity(realAddress.city) });
       toast.success(t('Localização obtida com sucesso!'));
     } catch (error: any) {
       if (error.code === 1) {
@@ -277,6 +307,9 @@ export function Checkout() {
     if (isConfirmDisabled) {
       if (!address.street) {
         toast.error(t('Por favor, preencha o endereço de entrega para continuar.'));
+        highlightMissingBox(deliveryBoxRef);
+      } else if (!address.city) {
+        toast.error(t('Por favor, selecione a cidade para continuar.'));
         highlightMissingBox(deliveryBoxRef);
       } else if (!hasCompletePhone(phone)) {
         toast.error(t('Por favor, preencha o telefone / WhatsApp para continuar.'));
@@ -383,7 +416,7 @@ export function Checkout() {
   };
 
   const minPayingAmount = orderTotal;
-  const isConfirmDisabled = !address.street || !hasCompletePhone(phone) || paymentMethod == null || isProcessing || (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount);
+  const isConfirmDisabled = !address.street || !address.city || !hasCompletePhone(phone) || paymentMethod == null || isProcessing || (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount);
 
   return (
     <div className="min-h-screen py-14 px-4">
@@ -473,13 +506,17 @@ export function Checkout() {
                   </div> */}
                   <div>
                     <label className="block text-sm mb-2">{t('Cidade')}</label>
-                    <input
-                      type="text"
+                    <select
                       value={address.city}
-                      onChange={(e) => setAddress({ ...address, city: e.target.value })}
-                      placeholder="Portimão"
+                      required
+                      onChange={(event) => setAddress({ ...address, city: event.target.value })}
                       className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
-                    />
+                    >
+                      <option value="">{t('Selecionar')}</option>
+                      {deliveryCities.map((city) => (
+                        <option key={city} value={city}>{t(city)}</option>
+                      ))}
+                    </select>
                   </div>
                   <div>
                     <label className="block text-sm mb-2">{t('Telefone / WhatsApp *')}</label>
@@ -696,6 +733,8 @@ export function Checkout() {
                 <p className="text-sm text-red-500 text-center mt-2">
                   {!address.street
                     ? t('Por favor, preencha o endereço de entrega para continuar.')
+                    : !address.city
+                      ? t('Por favor, selecione a cidade para continuar.')
                     : !hasCompletePhone(phone)
                       ? t('Por favor, preencha o telefone / WhatsApp para continuar.')
                     : paymentMethod === null

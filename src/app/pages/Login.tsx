@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router';
-import { ArrowLeft, Chrome, Loader2, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { isFirebaseConfigured } from '../firebase';
@@ -101,9 +101,18 @@ export function Login() {
             type="button"
             disabled={!isFirebaseConfigured || submitting}
             onClick={handleGoogleSignIn}
-            className="mb-5 flex w-full items-center justify-center gap-3 rounded-lg border border-border px-4 py-3 font-medium transition-colors hover:border-primary/60 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={t('Continuar com Google')}
+            className="mb-5 flex w-full items-center justify-center gap-2 rounded-lg border border-white bg-white px-4 py-3 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Chrome className="h-5 w-5" /> {t('Continuar com Google')}
+            <span>{t('Continuar com')}</span>
+            <span aria-hidden="true" className="inline-flex font-semibold">
+              <span className="text-[#4285F4]">G</span>
+              <span className="text-[#EA4335]">o</span>
+              <span className="text-[#FBBC05]">o</span>
+              <span className="text-[#4285F4]">g</span>
+              <span className="text-[#34A853]">l</span>
+              <span className="text-[#EA4335]">e</span>
+            </span>
           </button>
 
           <div className="mb-5 flex items-center gap-3 text-xs text-muted-foreground">

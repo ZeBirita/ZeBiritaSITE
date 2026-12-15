@@ -9,13 +9,10 @@ import { useLanguage } from '../context/LanguageContext';
 export function Products() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 50]);
-  const [sortBy, setSortBy] = useState('featured');
   const {
     drinks,
     availability,
     menuSyncStatus,
-    menuSyncError,
     isStoreOpen,
     hasLoadedMenu,
   } = useCart();
@@ -23,90 +20,67 @@ export function Products() {
 
   const filteredDrinks = drinks
     .filter((drink) => {
-      const matchesCategory =
-        selectedCategory === 'all' || (Array.isArray(drink.category) ? drink.category.includes(selectedCategory) : drink.category === selectedCategory);
+      const drinkCategories = Array.isArray(drink.category) ? drink.category : [drink.category];
+      const spiritCategories = ['destilado', 'vodka', 'gin', 'whisky', 'tequila', 'champagne'];
+      const matchesCategory = selectedCategory === 'all'
+        || drinkCategories.includes(selectedCategory)
+        || (selectedCategory === 'destilado' && drinkCategories.some((category) => spiritCategories.includes(category)));
       const matchesSearch = drink.name
         .toLowerCase()
         .includes(searchTerm.toLowerCase());
-      const matchesPrice =
-        drink.price >= priceRange[0] && drink.price <= priceRange[1];
-      return matchesCategory && matchesSearch && matchesPrice;
+      return matchesCategory && matchesSearch;
     })
     .sort((a, b) => {
-      switch (sortBy) {
-        case 'price-asc':
-          return a.price - b.price;
-        case 'price-desc':
-          return b.price - a.price;
-        case 'rating':
-          return b.rating - a.rating;
-        case 'name':
-          return a.name.localeCompare(b.name);
-        default:
-          if (a.featured && !b.featured) {
-            return -1;
-          }
-          if (!a.featured && b.featured) {
-            return 1;
-          }
-          return Number(a.id) - Number(b.id);
+      if (a.featured && !b.featured) {
+        return -1;
       }
+      if (!a.featured && b.featured) {
+        return 1;
+      }
+      return Number(a.id) - Number(b.id);
     });
 
   return (
-    <div id="products-section" className="min-h-screen py-2 px-1">
-      <div className="container mx-auto">
+    <section id="catalogo" className="scroll-mt-24 bg-transparent px-4 pb-8 pt-6 text-zinc-100 sm:px-6 sm:pb-12 sm:pt-8">
+      <div id="products-section" className="mx-auto max-w-7xl">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-5"
+          className="mb-8"
         >
-          <h1 className="text-4xl font-bold mb-2 text-primary">
+          <h1 className="mb-2 text-3xl font-black tracking-tight text-white sm:text-4xl">
             {t('Nossa Seleção')}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-zinc-400">
             {t('Explore nossa seleção e garanta sua bebida gelada.')}
           </p>
         </motion.div>
 
         <div className="mb-6 space-y-5">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+          <div className="flex flex-col gap-4 md:flex-row">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
               <input
                 type="text"
                 placeholder={t('Buscar bebidas...')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
+                className="w-full rounded-xl border border-white/10 bg-[#121215] py-3 pl-10 pr-4 text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-amber-400/50"
               />
             </div>
-            {/* <div className="flex gap-4">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
-              >
-                <option value="featured">Destaques</option>
-                <option value="price-asc">Menor Preço</option>
-                <option value="price-desc">Maior Preço</option>
-                <option value="rating">Melhor Avaliado</option>
-                <option value="name">Nome A-Z</option>
-              </select>
-            </div> */}
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             {categories.map((category) => (
               <motion.button
                 key={category.id}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedCategory(category.id)}
-                className={`px-3 py-2 rounded-lg font-medium transition-all ${
+                className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-all ${
                   selectedCategory === category.id
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card border border-border hover:border-primary'
+                    ? 'border-amber-400 bg-amber-400 text-zinc-950'
+                    : 'border-white/10 bg-white/[0.03] text-zinc-300 hover:border-amber-400/40'
                   }`}
               >
                 <span className="mr-2">{category.icon}</span>
@@ -115,46 +89,24 @@ export function Products() {
             ))}
           </div>
 
-          {/* <div className="bg-card border border-border rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <SlidersHorizontal className="w-5 h-5 text-primary" />
-              <span className="font-semibold">Faixa de Preço</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <input
-                type="range"
-                min="0"
-                max="50"
-                step=".5"
-                value={priceRange[1]}
-                onChange={(e) =>
-                  setPriceRange([0, parseFloat(e.target.value)])
-                }
-                className="flex-1"
-              />
-              <span className="text-sm text-muted-foreground w-32">
-                Até {priceRange[1].toFixed(2)} € 
-              </span>
-            </div>
-          </div> */}
         </div>
 
-        {menuSyncStatus === 'loading' && (
-          <div className="flex items-center justify-center gap-3 py-16 text-muted-foreground" role="status">
+        {menuSyncStatus === 'loading' && !hasLoadedMenu && (
+          <div className="flex items-center justify-center gap-3 py-16 text-zinc-400" role="status">
             <Loader2 className="h-5 w-5 animate-spin" />
             {t('Sincronizando cardápio...')}
           </div>
         )}
 
         {menuSyncStatus === 'error' && (
-          <div className="rounded-lg border border-destructive bg-destructive/10 p-4 text-destructive" role="alert">
+          <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-4 text-sm text-amber-100/80" role="status">
             <p className="font-semibold">{t('Não foi possível carregar o cardápio atualizado.')}</p>
-            <p className="mt-1 text-sm">{menuSyncError}</p>
+            <p className="mt-1">{t('O cardápio continua disponível para consulta, mas não é possível adicionar produtos agora.')}</p>
           </div>
         )}
 
         {menuSyncStatus === 'ready' && !isStoreOpen && (
-          <div className="mb-6 rounded-lg border border-primary/40 bg-primary/10 p-4 text-foreground" role="status">
+          <div className="mb-6 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-4 text-sm text-amber-100/80" role="status">
             {t('Estamos fora do horário de funcionamento. O cardápio continua disponível para consulta, mas não é possível adicionar produtos agora.')}
           </div>
         )}
@@ -162,12 +114,12 @@ export function Products() {
         {hasLoadedMenu && (
           <>
             <div className="mb-6">
-              <p className="text-muted-foreground">
+              <p className="text-sm text-zinc-500">
                 {t('Mostrando')} {filteredDrinks.length} {t(filteredDrinks.length === 1 ? 'produto' : 'produtos')}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {filteredDrinks.map((drink, index) => (
                 <motion.div
                   key={drink.id}
@@ -180,6 +132,7 @@ export function Products() {
                     drink={drink}
                     isAvailable={availability[drink.id] !== false}
                     isStoreOpen={isStoreOpen}
+                    isSyncPending={menuSyncStatus !== 'ready'}
                     canAddToCart={menuSyncStatus === 'ready' && isStoreOpen && availability[drink.id] !== false}
                   />
                 </motion.div>
@@ -190,12 +143,12 @@ export function Products() {
 
         {hasLoadedMenu && filteredDrinks.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-muted-foreground text-lg">
+            <p className="text-zinc-400 text-lg">
               {t('Nenhum produto encontrado com os filtros selecionados.')}
             </p>
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
