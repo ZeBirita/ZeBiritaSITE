@@ -10,6 +10,7 @@ const OurWork = lazy(() => import('./pages/OurWork').then(({ OurWork }) => ({ de
 const Login = lazy(() => import('./pages/Login').then(({ Login }) => ({ default: Login })));
 const Account = lazy(() => import('./pages/Account').then(({ Account }) => ({ default: Account })));
 const Admin = lazy(() => import('./pages/Admin').then(({ Admin }) => ({ default: Admin })));
+const Legal = lazy(() => import('./pages/Legal').then(({ Legal }) => ({ default: Legal })));
 
 export const router = createBrowserRouter([
   {
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
       { path: 'OurWork', Component: OurWork },
       { path: 'como-funciona', Component: OurWork },
       { path: 'login', Component: Login },
+      { path: 'legal', Component: Legal },
       {
         path: 'minha-conta',
         element: createElement(ProtectedRoute, { children: createElement(Account) }),

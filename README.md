@@ -45,9 +45,17 @@ Os perfis são gravados em `users/{uid}` e os pedidos em `orders`. O histórico,
 
 O acesso ADM exige que o Firebase Authentication confirme o e-mail configurado. Se esse endereço for cadastrado ou usado para entrar sem verificação, o sistema envia um link de verificação e encerra a sessão; após confirmar, entre novamente. As regras do Firestore também verificam a declaração `email_verified` do token.
 
+### Pedidos de exclusão de conta
+
+A área Minha Conta permite solicitar a exclusão por e-mail; **não elimina a conta nem altera os documentos automaticamente**. O responsável deve verificar a identidade do requerente, identificar os dados e obrigações legais aplicáveis e tratar o pedido, incluindo os dados no Firebase e noutros serviços utilizados. A cache persistente do Firestore pode permanecer nos navegadores dos utilizadores e não é apagada por este pedido.
+
+As regras atuais não permitem ao utilizador eliminar o perfil nem alterar os seus pedidos. Uma implementação automática precisa de processamento confiável e recuperável, autenticação recente, tratamento de falhas entre Authentication e Firestore, controlo de concorrência e regras testadas; não basta apagar documentos no navegador antes de chamar `deleteUser`. Os prazos, as transferências e os dados que devem ser conservados ou anonimizados requerem validação operacional e jurídica antes da automatização.
+
 ## Idiomas e traduções
 
-O idioma padrão é português (Portugal), com alternância para inglês no cabeçalho. Ao adicionar ou alterar conteúdo visível da interface, use `t('texto em português')` e mantenha a tradução correspondente no dicionário `translations` de `src/app/context/LanguageContext.tsx`. Confira também textos de botões, rótulos, placeholders, acessibilidade, estados, mensagens vazias/carregamento e notificações; ao alterar um texto existente, atualize a chave e a tradução. Dados variáveis do cliente, como nomes e endereços, não devem ser traduzidos.
+O idioma padrão é português (Portugal), com alternância para inglês no cabeçalho. Ao adicionar ou alterar conteúdo visível da interface, use `t('texto em português')` e mantenha as mesmas chaves nos dicionários `src/i18n/pt.ts` e `src/i18n/en.ts`. Execute `npm run typecheck` para verificar a correspondência das chaves; o build também executa esta verificação. Confira também textos de botões, rótulos, placeholders, acessibilidade, estados, mensagens vazias/carregamento e notificações; ao alterar um texto existente, atualize a chave e a tradução. Dados variáveis do cliente, como nomes e endereços, não devem ser traduzidos.
+
+No servidor de desenvolvimento, alterações nesses dicionários recarregam a página para evitar a dessincronização dos contextos do React. O idioma permanece guardado, mas o carrinho em memória e outros dados não guardados são reiniciados.
 
 ## Sincronização do cardápio
 

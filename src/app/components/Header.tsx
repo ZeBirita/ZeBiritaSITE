@@ -22,13 +22,9 @@ export function Header() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-[#09090b]/80 backdrop-blur-xl">
-      <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 md:gap-1 lg:gap-3">
-        <button type="button" onClick={() => navigate('/')} className="flex shrink-0 items-center gap-2 text-left">
-          <img src="/assets/LogograndeBIRITA.png" height={56} width={56} alt="Zé Birita" className="h-11 w-11 object-contain max-[359px]:h-9 max-[359px]:w-9 sm:h-14 sm:w-14" />
-          <span className="block min-w-0">
-            <span className="block text-[13px] font-black tracking-[0.06em] text-amber-400 max-[359px]:text-xs min-[520px]:text-lg min-[520px]:tracking-[0.12em]">ZÉ BIRITA</span>
-            <span className="block text-[8px] uppercase tracking-[0.1em] text-zinc-500 max-[359px]:text-[7px] min-[520px]:text-[10px] min-[520px]:tracking-[0.2em]">{t('Delivery gelado')}</span>
-          </span>
+      <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-0.5 max-[399px]:gap-1 max-[399px]:px-2 sm:gap-3 sm:px-6 md:gap-1 lg:gap-3">
+        <button type="button" onClick={() => navigate('/')} className="flex shrink-0 items-center text-left">
+          <img src="/assets/MascoteSemFundo.png" height={530} width={1627} alt="Zé Birita" className="-ml-1 h-[60px] w-auto max-[399px]:h-[52px] max-[359px]:h-[40px] sm:h-[72px]" />
         </button>
 
         <nav className="hidden items-center gap-1 md:flex lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:gap-2">
@@ -37,7 +33,7 @@ export function Header() {
           <UberEatsLink compact />
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 max-[399px]:gap-1 sm:gap-3">
           <motion.button
             type="button"
             onClick={() => setLanguage(language === 'pt' ? 'en' : 'pt')}
@@ -54,7 +50,7 @@ export function Header() {
                 to={user ? '/minha-conta' : '/login'}
                 aria-label={user ? t('Minha conta') : t('Entrar')}
                 title={accountLabel}
-                className="flex h-9 max-w-28 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2 text-xs text-zinc-200 transition hover:border-amber-400/40 hover:text-amber-300 max-[519px]:max-w-[104px] max-[519px]:gap-1 max-[519px]:px-1.5"
+                className="flex h-9 max-w-28 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2 text-xs text-zinc-200 transition hover:border-amber-400/40 hover:text-amber-300 max-[519px]:max-w-[72px] max-[519px]:gap-1 max-[519px]:px-1.5 md:max-lg:max-w-[64px]"
               >
             <UserRound className="h-4 w-4 shrink-0" />
             <span className="max-w-[5.5rem] truncate max-[519px]:max-w-[4.25rem]">{accountLabel}</span>
@@ -118,7 +114,6 @@ function HeaderNavLink({
     >
       {tone === 'beer' ? (
         <>
-          <span className="header-effect-link__collar" aria-hidden="true" />
           <span className="header-effect-link__bubble header-effect-link__bubble--one" aria-hidden="true" />
           <span className="header-effect-link__bubble header-effect-link__bubble--two" aria-hidden="true" />
           <span className="header-effect-link__bubble header-effect-link__bubble--three" aria-hidden="true" />

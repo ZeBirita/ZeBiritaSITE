@@ -61,7 +61,7 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, isSyncPending, canA
       whileHover={{ y: -8 }}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] transition-colors hover:border-amber-400/25"
     >
-      <div className="relative aspect-square overflow-hidden bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,.07),transparent_72%)] p-2 sm:p-3">
+      <div className="relative aspect-[4/3] overflow-hidden bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,.07),transparent_72%)] p-1.5 sm:p-2">
         <img
           src={drink.image}
           alt={drink.name}
@@ -71,10 +71,10 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, isSyncPending, canA
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') setIsExpanded(true);
           }}
-          className="h-full w-full cursor-zoom-in object-contain transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full cursor-zoom-in rounded-xl object-cover transition-transform duration-500 group-hover:scale-105"
         />
         {drink.featured && (
-          <div className="absolute left-2 top-2 rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-[10px] font-bold text-amber-200 sm:left-3 sm:top-3 sm:text-xs">
+          <div className="absolute left-0 top-0 z-10 rounded-full border border-amber-200/35 bg-zinc-950/70 px-3 py-1.5 text-[10px] font-extrabold text-amber-50 shadow-lg shadow-black/50 ring-1 ring-black/30 backdrop-blur-2xl sm:left-4 sm:top-4 sm:px-3.5 sm:py-2 sm:text-xs">
             {t(drink.category === 'combo' || (Array.isArray(drink.category) && drink.category.includes('combo')) ? 'Combo Gelado' : 'Mais Pedido')}
           </div>
         )}

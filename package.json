@@ -4,7 +4,8 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit --jsx react-jsx --module ESNext --target ES2021 --moduleResolution bundler --allowSyntheticDefaultImports --allowImportingTsExtensions --skipLibCheck --lib ES2021,DOM,DOM.Iterable --types react,react-dom src/main.tsx",
     "dev": "vite"
   },
   "dependencies": {
@@ -70,6 +71,7 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "4.7.0",
     "tailwindcss": "4.1.12",
+    "typescript": "5.8.3",
     "vite": "6.3.5"
   },
   "peerDependencies": {

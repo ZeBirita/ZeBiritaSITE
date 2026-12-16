@@ -128,13 +128,22 @@ export function Checkout() {
   const [needChange, setNeedChange] = useState(true);
   const [payingAmountInput, setPayingAmountInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [ageAndTermsAccepted, setAgeAndTermsAccepted] = useState(false);
   //const [mbwayPhone, setMbwayPhone] = useState('');
 
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const deliveryBoxRef = useRef<HTMLDivElement>(null);
+  const streetInputRef = useRef<HTMLInputElement>(null);
+  const cityInputRef = useRef<HTMLSelectElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
   const paymentBoxRef = useRef<HTMLDivElement>(null);
   const cashDetailsBoxRef = useRef<HTMLDivElement>(null);
+  const changeOptionsRef = useRef<HTMLDivElement>(null);
+  const changeInputRef = useRef<HTMLInputElement>(null);
+  const ageAndTermsBoxRef = useRef<HTMLDivElement>(null);
+  const attentionTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const highlightedBoxesRef = useRef<HTMLElement[]>([]);
   const googleMap = useRef<any>(null);
   const marker = useRef<any>(null);
 
@@ -142,6 +151,10 @@ export function Checkout() {
   const { user, profile } = useAuth();
   const { getLocation, loading: loadingLocation } = useGeolocation();
   const { t } = useLanguage();
+
+  useEffect(() => () => {
+    if (attentionTimerRef.current !== null) window.clearTimeout(attentionTimerRef.current);
+  }, []);
 
   useEffect(() => {
     const quickCheckout = location.state?.quickCheckout as {
@@ -288,7 +301,10 @@ export function Checkout() {
     }
   };
 
-  const highlightMissingBox = (boxRef: React.RefObject<HTMLDivElement | null>) => {
+  const highlightMissingBox = (
+    boxRef: React.RefObject<HTMLDivElement | null>,
+    fields: (HTMLElement | null)[] = [],
+  ) => {
     const box = boxRef.current;
     if (!box) return;
 
@@ -296,33 +312,70 @@ export function Checkout() {
     const headerHeight = header?.getBoundingClientRect().height ?? 0;
     const top = window.scrollY + box.getBoundingClientRect().top - headerHeight - 16;
 
-    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    box.classList.remove('checkout-attention');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'instant' : 'smooth' });
+    if (attentionTimerRef.current !== null) window.clearTimeout(attentionTimerRef.current);
+    highlightedBoxesRef.current.forEach((element) => element.classList.remove('checkout-attention'));
     void box.offsetWidth;
-    box.classList.add('checkout-attention');
+    const highlighted = [box, ...fields.filter((field): field is HTMLElement => field !== null)];
+    highlighted.forEach((element) => element.classList.add('checkout-attention'));
+    highlightedBoxesRef.current = highlighted;
+    attentionTimerRef.current = window.setTimeout(() => {
+      highlighted.forEach((element) => element.classList.remove('checkout-attention'));
+      highlightedBoxesRef.current = [];
+      attentionTimerRef.current = null;
+    }, 3500);
+  };
+
+  const validateCheckoutRequirements = () => {
+    const missingDeliveryFields = [
+      !address.street.trim() ? streetInputRef.current : null,
+      !address.city ? cityInputRef.current : null,
+      !hasCompletePhone(phone) ? phoneInputRef.current : null,
+    ];
+
+    if (!address.street.trim()) {
+      toast.error(t('Por favor, preencha o endereço de entrega para continuar.'));
+      highlightMissingBox(deliveryBoxRef, missingDeliveryFields);
+      return false;
+    }
+
+    if (!address.city) {
+      toast.error(t('Por favor, selecione a cidade para continuar.'));
+      highlightMissingBox(deliveryBoxRef, missingDeliveryFields);
+      return false;
+    }
+
+    if (!hasCompletePhone(phone)) {
+      toast.error(t('Por favor, preencha o telefone / WhatsApp para continuar.'));
+      highlightMissingBox(deliveryBoxRef, missingDeliveryFields);
+      return false;
+    }
+
+    if (paymentMethod === null) {
+      toast.error(t('Por favor, selecione uma forma de pagamento para continuar.'));
+      highlightMissingBox(paymentBoxRef);
+      return false;
+    }
+
+    if (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount) {
+      toast.error(t('Por favor, insira um valor para troco ou selecione "Não" para troco.'));
+      highlightMissingBox(cashDetailsBoxRef, [changeOptionsRef.current, changeInputRef.current]);
+      return false;
+    }
+
+    if (!ageAndTermsAccepted) {
+      toast.error(t('Confirme a idade e aceite os termos para continuar.'));
+      highlightMissingBox(ageAndTermsBoxRef);
+      return false;
+    }
+
+    return true;
   };
 
   const handleWhatsAppCheckout = async () => {
-    // Se o botão estiver desabilitado, exibe o toast com a mensagem específica
-    if (isConfirmDisabled) {
-      if (!address.street) {
-        toast.error(t('Por favor, preencha o endereço de entrega para continuar.'));
-        highlightMissingBox(deliveryBoxRef);
-      } else if (!address.city) {
-        toast.error(t('Por favor, selecione a cidade para continuar.'));
-        highlightMissingBox(deliveryBoxRef);
-      } else if (!hasCompletePhone(phone)) {
-        toast.error(t('Por favor, preencha o telefone / WhatsApp para continuar.'));
-        highlightMissingBox(deliveryBoxRef);
-      } else if (paymentMethod === null) {
-        toast.error(t('Por favor, selecione uma forma de pagamento para continuar.'));
-        highlightMissingBox(paymentBoxRef);
-      } else if (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount) {
-        toast.error(t('Por favor, insira um valor para troco ou selecione "Não" para troco.'));
-        highlightMissingBox(cashDetailsBoxRef);
-      }
-      return;
-    }
+    if (isProcessing) return;
+    if (!validateCheckoutRequirements()) return;
 
     const selectedPaymentMethod = paymentMethod;
     if (!selectedPaymentMethod) return;
@@ -416,7 +469,8 @@ export function Checkout() {
   };
 
   const minPayingAmount = orderTotal;
-  const isConfirmDisabled = !address.street || !address.city || !hasCompletePhone(phone) || paymentMethod == null || isProcessing || (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount);
+  const isCheckoutDataInvalid = !address.street.trim() || !address.city || !hasCompletePhone(phone) || paymentMethod == null || (paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount);
+  const isConfirmDisabled = isCheckoutDataInvalid || !ageAndTermsAccepted || isProcessing;
 
   return (
     <div className="min-h-screen py-14 px-4">
@@ -467,6 +521,7 @@ export function Checkout() {
                   <div className="col-span-2">
                     <label className="block text-sm mb-2">{t('Endereço*')}</label>
                     <input
+                      ref={streetInputRef}
                       type="text"
                       value={address.street}
                       onChange={(e) => setAddress({ ...address, street: e.target.value })}
@@ -507,6 +562,7 @@ export function Checkout() {
                   <div>
                     <label className="block text-sm mb-2">{t('Cidade')}</label>
                     <select
+                      ref={cityInputRef}
                       value={address.city}
                       required
                       onChange={(event) => setAddress({ ...address, city: event.target.value })}
@@ -521,6 +577,7 @@ export function Checkout() {
                   <div>
                     <label className="block text-sm mb-2">{t('Telefone / WhatsApp *')}</label>
                     <input
+                      ref={phoneInputRef}
                       type="tel"
                       value={phone}
                       onFocus={() => setPhone((current) => current || '+351 ')}
@@ -607,7 +664,7 @@ export function Checkout() {
                     {t('O pagamento será efetuado em dinheiro no momento da entrega.')}
                   </p>
                   <div className="mt-4 p-4 bg-card rounded-lg">
-                    <div className="flex items-center justify-center gap-4">
+                    <div ref={changeOptionsRef} className="flex items-center justify-center gap-4 rounded-lg">
                       <span>
                         {t('Preciso de troco?')}
                       </span>
@@ -644,6 +701,7 @@ export function Checkout() {
                         </span>
                         <div className="relative w-20 mt-2">
                           <input
+                            ref={changeInputRef}
                             type="text"
                             inputMode="decimal"
                             value={payingAmountInput}
@@ -660,7 +718,7 @@ export function Checkout() {
                       </div>
                     )}
                     <p className="text-red-500 mt-1">
-                      ⚠️ {t('Valor mínimo cobrado:')} {formatPrice(minPayingAmount)}
+                      ⚠️ {t('Valor total do pedido')}: {formatPrice(minPayingAmount)}
                     </p>
                   </div>
                 </div>
@@ -709,11 +767,46 @@ export function Checkout() {
                 </div>
               </div>
 
+              <div ref={ageAndTermsBoxRef} className="mb-5 rounded-xl border border-white/10 bg-black/20 p-4">
+                <label htmlFor="age-and-terms" className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-zinc-200">
+                  <input
+                    id="age-and-terms"
+                    type="checkbox"
+                    required
+                    aria-required="true"
+                    aria-describedby="age-consent-notice"
+                    checked={ageAndTermsAccepted}
+                    onChange={(event) => setAgeAndTermsAccepted(event.target.checked)}
+                    className="mt-1 h-4 w-4 shrink-0 accent-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+                  />
+                  <span>
+                    {t('Declaro ter 18 anos ou mais e aceito os')}
+                    {' '}
+                    <a href="/legal#termos" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200">
+                      {t('Termos de Venda e Entrega')}
+                    </a>
+                    {' '}{t('e a')}{' '}
+                    <a href="/legal#privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200">
+                      {t('Política de Privacidade')}
+                    </a>.
+                  </span>
+                </label>
+                <p id="age-consent-notice" aria-live="polite" className={`mt-3 text-xs leading-5 ${ageAndTermsAccepted ? 'text-zinc-400' : 'animate-pulse text-amber-300 motion-reduce:animate-none'}`}>
+                  {ageAndTermsAccepted
+                    ? t('A declaração no checkout não substitui a verificação de idade aplicável na entrega.')
+                    : t('Obrigatório: confirme ter 18 anos ou mais e aceite os termos para prosseguir.')}
+                </p>
+              </div>
+
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                type="button"
+                whileHover={isConfirmDisabled ? undefined : { scale: 1.02 }}
+                whileTap={isConfirmDisabled ? undefined : { scale: 0.98 }}
                 onClick={handleWhatsAppCheckout}
-                className={`w-full bg-[#25D366] hover:bg-[#20BA5A] text-white py-4 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 ${isConfirmDisabled || isProcessing ? 'opacity-50 cursor-not-allowed' : ''
+                disabled={isProcessing}
+                aria-disabled={isConfirmDisabled}
+                aria-describedby="age-consent-notice"
+                className={`w-full bg-[#25D366] hover:bg-[#20BA5A] text-white py-4 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${isConfirmDisabled ? 'opacity-50 cursor-not-allowed' : ''
                   }`}
               >
                 {isProcessing ? (
@@ -729,9 +822,9 @@ export function Checkout() {
                 )}
               </motion.button>
 
-              {(!isProcessing && isConfirmDisabled) && (
-                <p className="text-sm text-red-500 text-center mt-2">
-                  {!address.street
+              {(!isProcessing && isCheckoutDataInvalid) && (
+                <p role="status" aria-live="polite" className="text-sm text-red-500 text-center mt-2">
+                  {!address.street.trim()
                     ? t('Por favor, preencha o endereço de entrega para continuar.')
                     : !address.city
                       ? t('Por favor, selecione a cidade para continuar.')

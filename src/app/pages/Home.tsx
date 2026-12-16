@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowDown, ArrowRight, MapPin, Snowflake, Zap } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router';
-import { BusinessFooter } from '../components/BusinessFooter';
 import { Products } from './Products';
 import { useLanguage } from '../context/LanguageContext';
 import { useCart } from '../context/CartContext';
@@ -89,7 +88,16 @@ export function Home() {
                     </>
                   )}
             </div>
-            <h1 className="text-5xl font-black leading-[1.03] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
+            <h1 className="grid text-center text-5xl font-black leading-[1.03] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
+              {heroHeadlines.map((headline) => (
+                <span key={headline.first} aria-hidden="true" className="invisible col-start-1 row-start-1 block">
+                  <span className="block">{t(headline.first)}</span>
+                  <span className="block">
+                    {t(headline.second)}
+                    <Snowflake aria-hidden="true" className="ml-1 inline-block h-[0.85em] w-[0.85em] align-[-0.06em]" />
+                  </span>
+                </span>
+              ))}
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={activeHeadline}
@@ -97,7 +105,7 @@ export function Home() {
                   animate={{ opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }}
                   exit={{ opacity: 0, y: -16, filter: 'blur(8px)', scale: 1.02 }}
                   transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                  className="block"
+                  className="col-start-1 row-start-1 block self-center"
                 >
                   <span className="block">{t(heroHeadlines[activeHeadline].first)}</span>
                   <span className="block text-amber-400">
@@ -180,15 +188,19 @@ export function Home() {
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {[
-              [t('01'), t('Escolha suas bebidas'), t('Monte seu pedido com cervejas, combos, destilados ou energéticos.')],
-              [t('02'), t('Vai no saco com gelo'), t('Preparamos tudo em um saco resistente cheio de gelo para manter a temperatura perfeita.')],
-              [t('03'), t('Receba onde estiver'), t('Entrega ágil em Portimão direto na sua casa, alojamento ou encontro.')],
-            ].map(([number, title, copy]) => (
-              <article key={number} className="group relative min-h-52 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] p-6 transition hover:border-amber-400/30">
-                <span className="absolute -right-2 -top-8 select-none text-8xl font-black text-white/[0.035] transition group-hover:text-amber-400/[0.08]">{number}</span>
-                <span className="text-sm font-bold tracking-widest text-amber-400">{number}</span>
-                <h3 className="mt-8 text-xl font-bold">{title}</h3>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-400">{copy}</p>
+              [t('01'), t('Escolha suas bebidas'), t('Monte seu pedido com cervejas, combos, destilados ou energéticos.'), '/assets/Heineken25clpack.jpg'],
+              [t('02'), t('Vai no saco com gelo'), t('Preparamos tudo em um saco resistente cheio de gelo para manter a temperatura perfeita.'), '/assets/combovodka70cl.jpg'],
+              [t('03'), t('Receba onde estiver'), t('Entrega ágil em Portimão direto na sua casa, alojamento ou encontro.'), '/assets/Sagres25clpack.jpg'],
+            ].map(([number, title, copy, image]) => (
+              <article key={number} className="group relative min-h-52 overflow-hidden rounded-2xl border border-white/[0.08] transition hover:border-amber-400/30">
+                <img src={image} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-45 transition-transform duration-500 group-hover:scale-105" />
+                <div aria-hidden="true" className="absolute inset-0 bg-zinc-950/75 backdrop-blur-[3px]" />
+                <div className="relative z-10 p-6">
+                  <span className="absolute -right-2 -top-8 -z-10 select-none text-8xl font-black text-white/[0.06] transition group-hover:text-amber-400/[0.1]">{number}</span>
+                  <span className="text-sm font-bold tracking-widest text-amber-400">{number}</span>
+                  <h3 className="mt-8 text-xl font-bold">{title}</h3>
+                  <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-300">{copy}</p>
+                </div>
               </article>
             ))}
           </div>
@@ -196,7 +208,6 @@ export function Home() {
       </section>
 
       <Products />
-      <BusinessFooter />
     </div>
   );
 }

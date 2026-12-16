@@ -9,6 +9,7 @@ import { useCart } from '../context/CartContext';
 import { formatPrice } from '../utils/price';
 import { useLanguage } from '../context/LanguageContext';
 import { localizedErrorMessage } from '../utils/localizedError';
+import { legalBusinessInfo } from '../config/legalBusinessInfo';
 
 const statusNames: Record<OrderStatus, string> = {
   pending: 'Pendente',
@@ -247,7 +248,7 @@ export function Account() {
           </form>
         </section>
 
-        <section className="rounded-xl border border-border bg-card p-5 sm:p-7">
+        <section className="mb-8 rounded-xl border border-border bg-card p-5 sm:p-7">
           <h2 className="mb-5 flex items-center gap-2 text-2xl font-bold">
             <PackageCheck className="h-6 w-6 text-primary" />
             {t('Meus Pedidos')}
@@ -315,6 +316,19 @@ export function Account() {
               ))}
             </div>
           ) : null}
+        </section>
+
+        <section className="rounded-xl border border-red-500/30 bg-card p-5 sm:p-7">
+          <h2 className="text-xl font-bold">{t('Excluir Conta')}</h2>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t('Para pedir a exclusão da conta e dos seus dados pessoais, envie-nos um e-mail. O pedido é tratado pelo responsável; a exclusão não é automática. Alguns registos podem ter de ser conservados por obrigação legal.')}
+          </p>
+          <a
+            href={`mailto:${legalBusinessInfo.email}?subject=${encodeURIComponent(t('Pedido de exclusão de conta'))}`}
+            className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-red-400/50 px-4 py-2 font-semibold text-red-300 hover:bg-red-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300"
+          >
+            {t('Solicitar exclusão de conta por e-mail')}
+          </a>
         </section>
       </div>
     </div>
