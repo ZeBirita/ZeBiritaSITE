@@ -5,9 +5,14 @@
       "src": "package.json",
       "use": "@vercel/static-build",
       "config": { "distDir": "dist" }
+    },
+    {
+      "src": "api/admin/menu.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
+    { "src": "/api/admin/menu/?", "dest": "/api/admin/menu.js" },
     { "src": "/(.*\\.(js|css|ico|png|jpg|jpeg|svg|json|webmanifest|txt|mp4))", "dest": "/$1" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]

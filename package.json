@@ -3,8 +3,12 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "npm run typecheck && vite build",
+    "test": "node --test",
     "typecheck": "tsc --noEmit --jsx react-jsx --module ESNext --target ES2021 --moduleResolution bundler --allowSyntheticDefaultImports --allowImportingTsExtensions --skipLibCheck --lib ES2021,DOM,DOM.Iterable --types react,react-dom src/main.tsx",
     "dev": "vite"
   },
@@ -47,6 +51,8 @@
     "date-fns": "3.6.0",
     "embla-carousel-react": "8.6.0",
     "firebase": "^11.10.0",
+    "firebase-admin": "^14.7.0",
+    "google-auth-library": "^11.4.1",
     "input-otp": "1.4.2",
     "lucide-react": "0.487.0",
     "motion": "12.23.24",

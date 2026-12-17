@@ -181,6 +181,16 @@ export function Account() {
     }
   };
 
+  const copyEmailDetail = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(t('Copiado para a área de transferência.'));
+    } catch (error) {
+      console.error('Não foi possível copiar:', error);
+      toast.error(t('Não foi possível copiar. Selecione e copie o texto manualmente.'));
+    }
+  };
+
   const orderAgain = (order: Order) => {
     let added = 0;
     let unavailable = 0;
@@ -200,6 +210,14 @@ export function Account() {
       toast.error(`${unavailable} ${t(label)}`);
     }
   };
+
+  const deletionSubject = t('Pedido de exclusão de conta');
+  const gmailParams = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to: legalBusinessInfo.email,
+    su: deletionSubject,
+  });
 
   return (
     <div className="min-h-screen px-4 py-12">
@@ -323,12 +341,28 @@ export function Account() {
           <p className="mt-3 text-sm text-muted-foreground">
             {t('Para pedir a exclusão da conta e dos seus dados pessoais, envie-nos um e-mail. O pedido é tratado pelo responsável; a exclusão não é automática. Alguns registos podem ter de ser conservados por obrigação legal.')}
           </p>
-          <a
-            href={`mailto:${legalBusinessInfo.email}?subject=${encodeURIComponent(t('Pedido de exclusão de conta'))}`}
-            className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-red-400/50 px-4 py-2 font-semibold text-red-300 hover:bg-red-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300"
-          >
-            {t('Solicitar exclusão de conta por e-mail')}
-          </a>
+          <div className="mt-4 flex flex-col items-start gap-5 lg:flex-row lg:gap-8">
+            <a
+              href={`mailto:${legalBusinessInfo.email}?subject=${encodeURIComponent(deletionSubject)}`}
+              className="inline-flex min-h-11 items-center rounded-lg border border-red-400/50 px-4 py-2 font-semibold text-red-300 hover:bg-red-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-300"
+            >
+              {t('Solicitar exclusão de conta por e-mail')}
+            </a>
+            <div className="min-w-0 text-sm">
+              <p className="text-muted-foreground">{t('Se o botão não funcionar ou se preferir, copie os dados abaixo ou abra o Gmail.')}</p>
+              <div className="mt-3 space-y-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="break-all">{t('E-mail')}: {legalBusinessInfo.email}</span>
+                  <button type="button" onClick={() => void copyEmailDetail(legalBusinessInfo.email)} className="min-h-11 text-primary underline underline-offset-2">{t('Copiar e-mail')}</button>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>{t('Assunto')}: {deletionSubject}</span>
+                  <button type="button" onClick={() => void copyEmailDetail(deletionSubject)} className="min-h-11 text-primary underline underline-offset-2">{t('Copiar assunto')}</button>
+                </div>
+              </div>
+              <a href={`https://mail.google.com/mail/?${gmailParams.toString()}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-primary underline underline-offset-2">{t('Abrir no Gmail (nova aba)')}</a>
+            </div>
+          </div>
         </section>
       </div>
     </div>

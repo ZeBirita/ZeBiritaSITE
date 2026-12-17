@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, ShieldCheck, Users, ClipboardList } from 'lucide-react';
+import { Search, ShieldCheck, Users, ClipboardList, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { getAllOrders, getRegisteredCustomers, Order, OrderStatus, updateOrderStatus } from '../data/orders';
 import { formatPrice } from '../utils/price';
 import { useLanguage } from '../context/LanguageContext';
 import { localizedErrorMessage } from '../utils/localizedError';
+import { AdminMenu } from '../components/AdminMenu';
 
 type OrderFilter = 'all' | 'open' | 'pending' | 'completed' | 'cancelled';
-type AdminTab = 'orders' | 'customers';
+type AdminTab = 'orders' | 'customers' | 'menu';
 
 const statusNames: Record<OrderStatus, string> = {
   pending: 'Pendente',
@@ -95,15 +96,16 @@ export function Admin() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-8">
           <h1 className="flex items-center gap-3 text-4xl font-bold text-primary"><ShieldCheck className="h-9 w-9" /> {t('Painel Administrativo')}</h1>
-          <p className="mt-2 text-muted-foreground">{t('Gestão de pedidos e clientes cadastrados.')}</p>
+          <p className="mt-2 text-muted-foreground">{t('Gestão de pedidos, clientes e cardápio.')}</p>
         </div>
 
-        <div className="mb-6 flex gap-2 border-b border-border">
+        <div className="mb-6 flex flex-wrap gap-2 border-b border-border">
           <button onClick={() => setTab('orders')} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 ${tab === 'orders' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}><ClipboardList className="h-4 w-4" /> {t('Pedidos')} ({orders.length})</button>
           <button onClick={() => setTab('customers')} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 ${tab === 'customers' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}><Users className="h-4 w-4" /> {t('Clientes')} ({customers.length})</button>
+          <button onClick={() => setTab('menu')} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 ${tab === 'menu' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}><BookOpen className="h-4 w-4" /> {t('Cardápio')}</button>
         </div>
 
-        {loading ? <p className="py-10 text-center text-muted-foreground">{t('A carregar...')}</p> : tab === 'orders' ? (
+        {tab === 'menu' ? <AdminMenu /> : loading ? <p className="py-10 text-center text-muted-foreground">{t('A carregar...')}</p> : tab === 'orders' ? (
           <>
             <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto]">
               <label className="relative block">

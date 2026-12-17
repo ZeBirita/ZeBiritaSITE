@@ -102,3 +102,62 @@ no carrinho.
 
 O endpoint do Apps Script deve agora devolver o objeto combinado acima; a
 resposta antiga que era apenas uma lista de produtos já não é suficiente.
+
+### Gestão do cardápio no painel administrativo
+
+A aba **Cardápio** edita preços, disponibilidade e horários existentes na
+planilha. Nomes, imagens e outros dados dos produtos continuam no código; criar
+produtos novos continua a exigir uma alteração ao catálogo. O Apps Script
+continua responsável somente pela leitura pública e não precisa de uma função
+de escrita pública. Não inclua dados privados na resposta pública.
+
+Para configurar as gravações:
+
+1. No projeto Google Cloud associado ao Firebase, ative a **Google Sheets API**
+   e crie uma conta de serviço dedicada. Conceda-lhe o papel
+   **Firebase Authentication Viewer** (`roles/firebaseauth.viewer`) no projeto
+   Firebase para permitir a verificação de revogação das sessões. Revise as
+   permissões concedidas e não use uma conta com acesso de proprietário.
+2. No Google Sheets, compartilhe apenas a planilha necessária com o endereço da
+   conta de serviço, com permissão de edição. Mantenha sua própria conta de
+   edição e remova acessos desnecessários. O acesso de edição pelo painel não
+   impede que outros editores autorizados alterem a planilha diretamente.
+3. Crie uma chave JSON para essa conta de serviço, se a política da sua
+   organização o permitir. No Vercel, configure como variáveis **de servidor**:
+   - `GOOGLE_SERVICE_ACCOUNT_JSON`: conteúdo completo do JSON da chave;
+   - `FIREBASE_PROJECT_ID`: ID do mesmo projeto usado pelo Firebase Web;
+   - `SPREADSHEET_ID`: ID da planilha, não a URL;
+   - `ADMIN_EMAIL`: e-mail administrativo verificado, igual ao configurado no
+     cliente e nas regras Firestore.
+
+   Configure-as apenas nos ambientes Vercel que devem ter esse acesso. Não use
+   prefixo `VITE_`, não coloque a chave no repositório, no navegador ou em
+   mensagens, e restrinja o acesso às definições do projeto. Se uma chave for
+   exposta, revogue-a e substitua-a. Configure também as variáveis públicas
+   `VITE_FIREBASE_*` e `VITE_SHEETS_API_URL` como já descrito.
+4. Publique a aplicação na Vercel com Node.js 24.x e teste usando a conta ADM.
+   O endpoint valida a assinatura, o projeto, a revogação e o e-mail verificado
+   do token Firebase no servidor; qualquer outro utilizador é recusado. O
+   servidor valida os campos e grava apenas as células pretendidas como dados,
+   nunca como fórmulas. Células que seriam alteradas pelo painel não podem
+   conter fórmulas.
+
+O comando `npm run dev` inicia apenas o Vite e não disponibiliza a função
+Vercel `/api/admin/menu`; para testar a gravação localmente é necessário um
+ambiente que execute funções Vercel, como a Vercel CLI, com as variáveis de
+servidor configuradas. Nunca use a planilha de produção em testes destrutivos.
+Os testes automatizados locais usam dados simulados: `npm test`.
+
+O painel deteta alterações nos valores desde o carregamento e pede para
+recarregar quando encontra um conflito. Contudo, a API do Sheets não oferece
+uma comparação e gravação atómica para este fluxo: uma edição ou reorganização
+manual exatamente entre a última verificação e a gravação ainda pode ser
+sobrescrita ou afetar a linha errada. Evite edições simultâneas e reordenação
+de linhas enquanto alguém guarda pelo painel; confira o histórico de versões do
+Google Sheets caso seja necessário recuperar alterações. Ao fechar um dia, os
+horários existentes permanecem na planilha; ao reabrir, indique os horários
+pretendidos no painel.
+
+O catálogo público é atualizado pela sincronização existente, normalmente até
+um minuto depois, ou ao regressar à aba. Se a gravação não puder ser
+confirmada, recarregue e confira a planilha antes de tentar novamente.
