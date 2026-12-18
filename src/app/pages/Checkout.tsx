@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
-import { CreditCard, Smartphone, Wallet, MessageCircle, Check, MapPin, Loader2 } from 'lucide-react';
+import { Wallet, MessageCircle, Check, MapPin, Loader2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { toast } from 'sonner';
 import { Address, typePaymentMethod, PaymentMethods, newAddress } from '../types';
@@ -129,8 +129,6 @@ export function Checkout() {
   const [payingAmountInput, setPayingAmountInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [ageAndTermsAccepted, setAgeAndTermsAccepted] = useState(false);
-  //const [mbwayPhone, setMbwayPhone] = useState('');
-
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const deliveryBoxRef = useRef<HTMLDivElement>(null);
@@ -623,37 +621,6 @@ export function Checkout() {
                 ))}
               </div>
             </motion.div>
-
-            {/* {paymentMethod === 'mbway' && (
-                <div>
-                  <label className="block text-sm mb-2">Número de Telefone MB Way *</label>
-                  <input
-                    type="tel"
-                    value={mbwayPhone}
-                    onChange={(e) => setMbwayPhone(e.target.value)}
-                    placeholder="+351 912 345 678"
-                    className="w-full px-4 py-3 bg-input-background rounded-lg border border-border focus:border-primary outline-none transition-colors"
-                  />
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Receberá uma notificação no app MB Way para confirmar o pagamento
-                  </p>
-                </div>
-              )} */}
-
-            {/* {paymentMethod === 'multibanco' && (
-                <div className="bg-secondary/50 rounded-lg p-6 text-center">
-                  <CreditCard className="w-16 h-16 text-primary mx-auto mb-4" />
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Após a confirmação do pedido, receberá uma referência Multibanco via WhatsApp.
-                  </p>
-                  <div className="mt-4 p-4 bg-card rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-2">
-                      Entidade: <span className="text-foreground font-semibold">12345</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">Referência e valor serão gerados após confirmação</p>
-                  </div>
-                </div>
-              )} */}
 
             {paymentMethod === 'cash' && (
               <motion.div ref={cashDetailsBoxRef} id="cash" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-card border border-border rounded-xl p-6">

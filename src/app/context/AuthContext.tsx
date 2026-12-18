@@ -22,7 +22,7 @@ import {
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { Address } from '../types';
-import { adminEmail, auth, db, requireFirebase } from '../firebase';
+import { adminEmail, auth, requireFirebase } from '../firebase';
 import { useLanguage } from './LanguageContext';
 import { localizedErrorMessage } from '../utils/localizedError';
 

@@ -149,18 +149,6 @@ export function DrinkCard({ drink, isAvailable, isStoreOpen, isSyncPending, canA
           {t(drink.description)}
         </p>
 
-        {/*         <div className="flex flex-col sm:flex-row items-start justify-between mb-2 gap-2 sm:gap-0 pt-2 pb-2">
-          <div className="flex gap-1">
-            <Star className="w-4 h-4 fill-primary text-primary" />
-            <span className="text-sm font-semibold text-foreground">
-              {drink.rating}
-            </span>
-          </div>
-          <span className="hidden sm:block text-xs text-muted-foreground">
-            ({drink.reviews} avaliações)
-          </span>
-        </div> */}
-
         <div className="mt-auto flex flex-col gap-3 pt-4">
           <div className="flex items-center justify-between gap-1">
             <span className="text-lg font-extrabold text-amber-300 sm:text-2xl">

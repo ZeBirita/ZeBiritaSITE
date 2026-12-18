@@ -26,6 +26,19 @@ const dayLabels: Record<string, string> = {
   sabado: 'Sábado:', saturday: 'Sábado:', domingo: 'Domingo:', sunday: 'Domingo:',
 };
 
+function completeTimeMinutes(value: string) {
+  const match = /^(\d{1,2}):?$/.exec(value);
+  if (!match || Number(match[1]) > 23) return value;
+  return `${match[1].padStart(2, '0')}:00`;
+}
+
+function updateTimeMinutes(value: string, previous: string) {
+  const nextTime = /^(\d{2}):\d{2}$/.exec(value);
+  const previousTime = /^(\d{2}):\d{2}$/.exec(previous);
+  if (nextTime && previousTime && nextTime[1] !== previousTime[1]) return `${nextTime[1]}:00`;
+  return completeTimeMinutes(value);
+}
+
 function isMenuData(value: unknown): value is MenuData {
   if (!value || typeof value !== 'object') return false;
   const data = value as Record<string, unknown>;
@@ -44,9 +57,30 @@ function isMenuData(value: unknown): value is MenuData {
     });
 }
 
+function formatPrice(value: number) {
+  return value.toFixed(2).replace('.', ',');
+}
+
+function normalizePriceInput(value: string) {
+  const normalized = value.replace(/\./g, ',');
+  if (/[^\d,]/.test(normalized)) return normalized;
+  const separator = normalized.indexOf(',');
+  if (separator === -1) return normalized;
+  const integer = normalized.slice(0, separator);
+  const fraction = normalized.slice(separator + 1).replace(/,/g, '').slice(0, 2);
+  return `${integer},${fraction}`;
+}
+
+function formatPriceInput(value: string) {
+  const normalized = normalizePriceInput(value);
+  if (!/^\d+(?:,\d{0,2})?$/.test(normalized)) return normalized;
+  const parsed = Number(normalized.replace(',', '.'));
+  return Number.isFinite(parsed) && parsed <= 1000000 ? formatPrice(parsed) : normalized;
+}
+
 function ProductEditor({ product, save }: { product: MenuProduct; save: (change: MenuChange) => Promise<boolean> }) {
   const { t } = useLanguage();
-  const [price, setPrice] = useState(String(product.price));
+  const [price, setPrice] = useState(formatPrice(product.price));
   const [available, setAvailable] = useState(product.available);
   const [expected, setExpected] = useState({ available: product.available, price: product.price });
   const [saving, setSaving] = useState(false);
@@ -56,7 +90,7 @@ function ProductEditor({ product, save }: { product: MenuProduct; save: (change:
     event.preventDefault();
     const trimmed = price.trim();
     const parsedPrice = Number(trimmed.replace(',', '.'));
-    if (!/^\d+(?:[.,]\d{1,2})?$/.test(trimmed) || !Number.isFinite(parsedPrice) || parsedPrice > 1000000) {
+    if (!/^\d+(?:,\d{0,2})?$/.test(trimmed) || !Number.isFinite(parsedPrice) || parsedPrice > 1000000) {
       toast.error(t('Introduza um preço válido com até duas casas decimais.'));
       return;
     }
@@ -64,6 +98,7 @@ function ProductEditor({ product, save }: { product: MenuProduct; save: (change:
     try {
       if (await save({ type: 'product', id: product.id, available, price: parsedPrice, expected })) {
         setExpected({ available, price: parsedPrice });
+        setPrice(formatPrice(parsedPrice));
       }
     } finally {
       setSaving(false);
@@ -74,7 +109,7 @@ function ProductEditor({ product, save }: { product: MenuProduct; save: (change:
     <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto_auto] sm:items-end">
       <fieldset disabled={saving} className="contents">
         <div className="min-w-0"><p className="font-semibold">{name ? t(name) : `${t('Produto')} #${product.id}`}</p><p className="text-sm text-muted-foreground">ID: {product.id}</p></div>
-        <label className="text-sm">{t('Preço (€)')}<input type="text" inputMode="decimal" required value={price} onChange={(event) => setPrice(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-input-background px-3 py-2" /></label>
+        <label className="text-sm">{t('Preço (€)')}<input type="text" inputMode="decimal" required value={price} onChange={(event) => setPrice(normalizePriceInput(event.target.value))} onBlur={() => setPrice(formatPriceInput(price))} className="mt-1 w-full rounded-lg border border-border bg-input-background px-3 py-2" /></label>
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={available} onChange={(event) => setAvailable(event.target.checked)} />{t('Disponível')}</label>
         <button disabled={saving} className="min-h-11 rounded-lg border border-primary/40 px-4 py-2 text-primary hover:bg-primary/10 disabled:opacity-50">{saving ? t('A guardar...') : t('Guardar')}</button>
       </fieldset>
@@ -93,13 +128,19 @@ function HoursEditor({ hours, save }: { hours: MenuHours; save: (change: MenuCha
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!closed && (!opensAt || !closesAt || opensAt === closesAt)) {
+    const normalizedOpensAt = completeTimeMinutes(opensAt);
+    const normalizedClosesAt = completeTimeMinutes(closesAt);
+    if (!closed && (!normalizedOpensAt || !normalizedClosesAt || normalizedOpensAt === normalizedClosesAt)) {
       toast.error(t('Indique horários de abertura e fecho diferentes.'));
       return;
     }
     setSaving(true);
     try {
-      const next = { closed, opensAt: closed ? '' : opensAt, closesAt: closed ? '' : closesAt };
+      const next = {
+        closed,
+        opensAt: closed ? '' : normalizedOpensAt,
+        closesAt: closed ? '' : normalizedClosesAt,
+      };
       if (await save({ type: 'hours', day: hours.day, ...next, expected })) setExpected(next);
     } finally {
       setSaving(false);
@@ -111,8 +152,8 @@ function HoursEditor({ hours, save }: { hours: MenuHours; save: (change: MenuCha
       <fieldset disabled={saving} className="contents">
         <p className="font-semibold">{t(dayLabels[normalizedDay] ?? hours.day)}</p>
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={closed} onChange={(event) => setClosed(event.target.checked)} />{t('Fechado')}</label>
-        <label className="text-sm">{t('Abertura')}<input type="time" required={!closed} disabled={closed} value={opensAt} onChange={(event) => setOpensAt(event.target.value)} className="mt-1 block w-full rounded-lg border border-border bg-input-background px-3 py-2 disabled:opacity-50" /></label>
-        <label className="text-sm">{t('Fecho')}<input type="time" required={!closed} disabled={closed} value={closesAt} onChange={(event) => setClosesAt(event.target.value)} className="mt-1 block w-full rounded-lg border border-border bg-input-background px-3 py-2 disabled:opacity-50" /></label>
+        <label className="text-sm">{t('Abertura')}<input type="time" required={!closed} disabled={closed} value={opensAt} onChange={(event) => setOpensAt(updateTimeMinutes(event.target.value, opensAt))} onBlur={(event) => setOpensAt(completeTimeMinutes(event.currentTarget.value))} className="mt-1 block w-full rounded-lg border border-border bg-input-background px-3 py-2 disabled:opacity-50" /></label>
+        <label className="text-sm">{t('Fecho')}<input type="time" required={!closed} disabled={closed} value={closesAt} onChange={(event) => setClosesAt(updateTimeMinutes(event.target.value, closesAt))} onBlur={(event) => setClosesAt(completeTimeMinutes(event.currentTarget.value))} className="mt-1 block w-full rounded-lg border border-border bg-input-background px-3 py-2 disabled:opacity-50" /></label>
         <button disabled={saving} className="min-h-11 rounded-lg border border-primary/40 px-4 py-2 text-primary hover:bg-primary/10 disabled:opacity-50">{saving ? t('A guardar...') : t('Guardar')}</button>
       </fieldset>
     </form>

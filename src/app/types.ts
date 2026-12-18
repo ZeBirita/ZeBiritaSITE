@@ -9,8 +9,6 @@ export interface Drink {
   description: string;
   volume: string;
   origin: string;
-  rating: number;
-  reviews: number;
   alcohol: string;
   featured?: boolean;
 }
@@ -18,14 +16,6 @@ export interface Drink {
 export interface CartItem {
   drink: Drink;
   quantity: number;
-}
-
-export interface Review {
-  id: string;
-  author: string;
-  rating: number;
-  comment: string;
-  date: string;
 }
 
 export type typePaymentMethod = 'cash' | 'mbway' | 'multibanco' | null;
@@ -91,7 +81,6 @@ export const categories = [
   { id: 'combo', name: 'Combos', icon: '📦' },
   { id: 'cerveja', name: 'Cerveja', icon: '🍺' },
   { id: 'sidra', name: 'Sidra', icon: '🍏' },
-  /*   { id: 'whisky', name: 'Whisky', icon: '🥃' }, */
   { id: 'vinho', name: 'Vinho', icon: '🍷' },
   { id: 'energetico', name: 'Energético', icon: '⚡' },
   { id: 'destilado', name: 'Destilados', icon: '🥃' },
