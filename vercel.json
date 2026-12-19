@@ -9,10 +9,15 @@
     {
       "src": "api/admin/menu.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "api/admin/customer.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
     { "src": "/api/admin/menu/?", "dest": "/api/admin/menu.js" },
+    { "src": "/api/admin/customer/?", "dest": "/api/admin/customer.js" },
     { "src": "/(.*\\.(js|css|ico|png|jpg|jpeg|svg|json|webmanifest|txt|mp4))", "dest": "/$1" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]

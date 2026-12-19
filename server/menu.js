@@ -1,3 +1,5 @@
+import { sameOrigin, tokenRejections } from './admin-security.js';
+
 const normalize = value => value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const aliases = {
   segunda: 'monday', 'segunda-feira': 'monday', monday: 'monday',
@@ -117,23 +119,8 @@ function parse(sheets) {
   };
 }
 
-function sameOrigin(req) {
-  if (!req.headers.origin) return true;
-  try {
-    const origin = new URL(req.headers.origin);
-    return origin.origin === req.headers.origin &&
-      origin.host.toLowerCase() === String(req.headers.host || '').toLowerCase() &&
-      (origin.protocol === 'https:' ||
-       (origin.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)));
-  } catch { return false; }
-}
-
 export function createHandler(deps) {
   const logError = deps.logError || (category => console.error('menu_admin_error', category));
-  const tokenRejections = new Set([
-    'auth/argument-error', 'auth/invalid-argument', 'auth/invalid-id-token',
-    'auth/id-token-expired', 'auth/id-token-revoked', 'auth/user-disabled', 'auth/user-not-found',
-  ]);
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');

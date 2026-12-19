@@ -55,3 +55,55 @@ test('guest orders are saved with their contact and delivery details', async () 
     order: { ...order, createdAt: 'server timestamp', updatedAt: 'server timestamp' },
   });
 });
+
+test('order status updates reject a changed or missing order before writing', async () => {
+  let actualStatus = 'pending';
+  const updates = [];
+  const firestore = {
+    doc: (_, collection, id) => `${collection}/${id}`,
+    serverTimestamp: () => 'server timestamp',
+    runTransaction: async (_, action) => action({
+      get: async () => ({
+        exists: () => actualStatus !== null,
+        data: () => ({ status: actualStatus }),
+      }),
+      update: (reference, value) => updates.push({ reference, value }),
+    }),
+  };
+  const { updateOrderStatus, OrderStatusChangedError } = loadOrders(firestore);
+  await updateOrderStatus('order-1', 'pending', 'completed');
+  assert.deepEqual(updates, [{ reference: 'orders/order-1', value: { status: 'completed', updatedAt: 'server timestamp' } }]);
+  actualStatus = 'preparing';
+  await assert.rejects(updateOrderStatus('order-1', 'pending', 'cancelled'), OrderStatusChangedError);
+  actualStatus = null;
+  await assert.rejects(updateOrderStatus('order-1', 'pending', 'completed'), OrderStatusChangedError);
+  assert.equal(updates.length, 1);
+});
+
+test('customer deletion requires a confirmed API response before marking the profile', async () => {
+  const writes = [];
+  const firestore = {
+    doc: (_, collection, id) => `${collection}/${id}`,
+    serverTimestamp: () => 'server timestamp',
+    setDoc: async (reference, value) => { writes.push({ reference, value }); },
+  };
+  const { deleteCustomer } = loadOrders(firestore);
+  const user = { getIdToken: async () => 'test-token' };
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  try {
+    globalThis.fetch = async (...args) => { requests.push(args); return { ok: true, json: async () => ({ ok: true }) }; };
+    await deleteCustomer(user, 'customer-1');
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0][0], '/api/admin/customer');
+    assert.deepEqual(JSON.parse(requests[0][1].body), { uid: 'customer-1' });
+    assert.deepEqual(writes, [{ reference: 'users/customer-1', value: { uid: 'customer-1', role: 'customer', deletedAt: 'server timestamp' } }]);
+    globalThis.fetch = async () => ({ ok: false, status: 500 });
+    await assert.rejects(deleteCustomer(user, 'customer-2'));
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ unexpected: true }) });
+    await assert.rejects(deleteCustomer(user, 'customer-2'));
+    assert.equal(writes.length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

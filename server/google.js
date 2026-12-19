@@ -2,18 +2,24 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { GoogleAuth } from 'google-auth-library';
 
-export function getConfig() {
-  const { ADMIN_EMAIL, FIREBASE_PROJECT_ID, GOOGLE_SERVICE_ACCOUNT_JSON, SPREADSHEET_ID } = process.env;
+export function getFirebaseConfig() {
+  const { ADMIN_EMAIL, FIREBASE_PROJECT_ID, GOOGLE_SERVICE_ACCOUNT_JSON } = process.env;
   if (!ADMIN_EMAIL?.trim() || !FIREBASE_PROJECT_ID?.trim() ||
-      !GOOGLE_SERVICE_ACCOUNT_JSON || !SPREADSHEET_ID?.trim()) throw new Error('Configuration');
+      !GOOGLE_SERVICE_ACCOUNT_JSON) throw new Error('Configuration');
   const credentials = JSON.parse(GOOGLE_SERVICE_ACCOUNT_JSON);
   if (!credentials.client_email || !credentials.private_key || !credentials.project_id) throw new Error('Configuration');
   return {
     adminEmail: ADMIN_EMAIL.trim().toLowerCase(),
     projectId: FIREBASE_PROJECT_ID.trim(),
-    spreadsheetId: SPREADSHEET_ID.trim(),
     credentials,
   };
+}
+
+export function getConfig() {
+  const config = getFirebaseConfig();
+  const { SPREADSHEET_ID } = process.env;
+  if (!SPREADSHEET_ID?.trim()) throw new Error('Configuration');
+  return { ...config, spreadsheetId: SPREADSHEET_ID.trim() };
 }
 
 export function createTokenVerifier(sdk) {
@@ -25,6 +31,33 @@ export function createTokenVerifier(sdk) {
 }
 
 export const verifyToken = createTokenVerifier({ getApps, initializeApp, cert, getAuth });
+
+export function createAuthUserDeleter(sdk) {
+  return async (uid, config) => {
+    const app = sdk.getApps().find(item => item.name === 'menu-admin') ||
+      sdk.initializeApp({ credential: sdk.cert(config.credentials), projectId: config.projectId }, 'menu-admin');
+    const firebaseAuth = sdk.getAuth(app);
+    let user;
+    try {
+      user = await firebaseAuth.getUser(uid);
+    } catch (error) {
+      if (error?.code === 'auth/user-not-found') return;
+      throw error;
+    }
+    if (user.email?.trim().toLowerCase() === config.adminEmail) {
+      const error = new Error('Protected account');
+      error.code = 'protected-account';
+      throw error;
+    }
+    try {
+      await firebaseAuth.deleteUser(uid);
+    } catch (error) {
+      if (error?.code !== 'auth/user-not-found') throw error;
+    }
+  };
+}
+
+export const deleteAuthUser = createAuthUserDeleter({ getApps, initializeApp, cert, getAuth });
 
 async function request(config, path, options = {}) {
   const auth = new GoogleAuth({

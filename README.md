@@ -47,6 +47,14 @@ Para testar as permissões de pedidos localmente, com a Firebase CLI e Java inst
 
 O acesso ADM exige que o Firebase Authentication confirme o e-mail configurado. Se esse endereço for cadastrado ou usado para entrar sem verificação, o sistema envia um link de verificação e encerra a sessão; após confirmar, entre novamente. As regras do Firestore também verificam a declaração `email_verified` do token.
 
+### Exclusão de clientes pelo administrador
+
+Na aba **Clientes**, o administrador pode excluir uma conta após confirmar a ação. A função Vercel verifica a sessão administrativa e remove o utilizador do Firebase Authentication; depois, o navegador grava diretamente no Firestore uma marca mínima com UID, papel e data de exclusão, removendo os restantes dados do perfil. Essa marca impede que uma sessão antiga recrie o perfil e não aparece na lista de clientes. Não há exclusões em loop nem alteração dos pedidos: o histórico, incluindo os dados registados nos pedidos, continua visível ao administrador.
+
+Publique `firestore.rules` antes da nova versão do site. Além da configuração da gestão do cardápio abaixo, a conta de serviço usada em `GOOGLE_SERVICE_ACCOUNT_JSON` precisa das permissões IAM `firebaseauth.users.get` e `firebaseauth.users.delete` no projeto Firebase. Um papel personalizado pode conceder apenas as permissões necessárias; o papel predefinido **Firebase Authentication Admin** concede acesso mais amplo. Verifique as permissões no Google Cloud Console → IAM e administrador → IAM. Não exponha a chave da conta de serviço no navegador.
+
+As duas etapas não são atómicas. Se a função remover a conta mas a marcação falhar ou a resposta se perder, o cliente pode permanecer na lista: volte a confirmar a exclusão para terminar a operação; a conta já ausente é tratada como sucesso. Se a confirmação da gravação falhar, recarregue a lista antes de tentar novamente. Nunca teste esta operação com clientes reais. Uma sessão anteriormente iniciada pode conservar um token válido temporariamente e a cache do navegador pode reter dados; a marca impede a recriação do perfil, mas não revoga instantaneamente todas as operações autorizadas por tokens antigos. Os dados mantidos nos pedidos e respetivos prazos de conservação devem ser avaliados segundo as obrigações aplicáveis.
+
 ### Pedidos de exclusão de conta
 
 A área Minha Conta permite solicitar a exclusão por e-mail; **não elimina a conta nem altera os documentos automaticamente**. O responsável deve verificar a identidade do requerente, identificar os dados e obrigações legais aplicáveis e tratar o pedido, incluindo os dados no Firebase e noutros serviços utilizados. A cache persistente do Firestore pode permanecer nos navegadores dos utilizadores e não é apagada por este pedido.
@@ -131,6 +139,9 @@ Para configurar as gravações:
    - `SPREADSHEET_ID`: ID da planilha, não a URL;
    - `ADMIN_EMAIL`: e-mail administrativo verificado, igual ao configurado no
      cliente e nas regras Firestore.
+   - `NODE_OPTIONS`: `--experimental-require-module`, para permitir que a
+     função carregue as dependências do Firebase Admin na Vercel. Se a variável
+     já existir, acrescente esta opção às opções existentes.
 
    Configure-as apenas nos ambientes Vercel que devem ter esse acesso. Não use
    prefixo `VITE_`, não coloque a chave no repositório, no navegador ou em
@@ -145,8 +156,8 @@ Para configurar as gravações:
    nunca como fórmulas. Células que seriam alteradas pelo painel não podem
    conter fórmulas.
 
-O comando `npm run dev` inicia apenas o Vite e não disponibiliza a função
-Vercel `/api/admin/menu`; para testar a gravação localmente é necessário um
+O comando `npm run dev` inicia apenas o Vite e não disponibiliza as funções
+Vercel `/api/admin/menu` e `/api/admin/customer`; para testá-las localmente é necessário um
 ambiente que execute funções Vercel, como a Vercel CLI, com as variáveis de
 servidor configuradas. Nunca use a planilha de produção em testes destrutivos.
 Os testes automatizados locais usam dados simulados: `npm test`.

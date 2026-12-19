@@ -12,8 +12,8 @@ service cloud.firestore {
     }
 
     function isValidNextOrderStatus(current, next) {
-      return (current == 'pending' && next in ['preparing', 'cancelled'])
-        || (current == 'preparing' && next in ['delivering', 'cancelled'])
+      return (current == 'pending' && next in ['preparing', 'completed', 'cancelled'])
+        || (current == 'preparing' && next in ['delivering', 'completed', 'cancelled'])
         || (current == 'delivering' && next in ['completed', 'cancelled']);
     }
 
@@ -26,6 +26,7 @@ service cloud.firestore {
         && request.resource.data.role == (isConfiguredAdmin() ? 'admin' : 'customer');
       allow update: if signedIn()
         && request.auth.uid == userId
+        && !('deletedAt' in resource.data)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.createdAt == resource.data.createdAt
@@ -36,6 +37,15 @@ service cloud.firestore {
           || request.resource.data.role == 'customer'
           || isConfiguredAdmin()
         );
+      allow update: if isConfiguredAdmin()
+        && request.auth.uid != userId
+        && resource.data.role == 'customer'
+        && !('deletedAt' in resource.data)
+        && request.resource.data.keys().hasOnly(['uid', 'role', 'deletedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'role', 'deletedAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'customer'
+        && request.resource.data.deletedAt == request.time;
       allow delete: if false;
     }
 

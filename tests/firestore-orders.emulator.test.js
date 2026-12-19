@@ -20,8 +20,10 @@ test('guest orders are visible to admins but not to customers, even with a match
   }
   const guest = client('guest');
   const admin = client('admin', { sub: 'admin', email: 'pakaloko123@hotmail.com', email_verified: true });
+  const unverifiedAdmin = client('unverified-admin', { sub: 'admin', email: 'pakaloko123@hotmail.com', email_verified: false });
   const verified = client('verified', { sub: 'customer', phone_number: '+351912345678' });
   const other = client('other', { sub: 'other', phone_number: '+351911111111' });
+  const profileOwner = client('profile-owner', { sub: 'customer', email: 'customer@example.com' });
   const unverified = client('unverified', { sub: 'unverified' });
   const id = `guest-${Date.now()}`;
   const order = {
@@ -62,6 +64,47 @@ test('guest orders are visible to admins but not to customers, even with a match
     await getDocs(query(collection(verified, 'orders'), where('userId', '==', 'customer'), orderBy('createdAt', 'desc')));
     await assert.rejects(getDoc(doc(other, 'orders', `${id}-owned`)), denied);
     await updateDoc(doc(admin, 'orders', id), { status: 'preparing', updatedAt: serverTimestamp() });
+
+    const transitions = [
+      ['completed'],
+      ['cancelled'],
+      ['preparing', 'completed'],
+      ['preparing', 'cancelled'],
+      ['preparing', 'delivering', 'completed'],
+      ['preparing', 'delivering', 'cancelled'],
+    ];
+    for (const [index, steps] of transitions.entries()) {
+      const ref = doc(guest, 'orders', `${id}-transition-${index}`);
+      const adminRef = doc(admin, 'orders', `${id}-transition-${index}`);
+      await setDoc(ref, order);
+      for (const status of steps) await updateDoc(adminRef, { status, updatedAt: serverTimestamp() });
+      assert.equal((await getDoc(adminRef)).data().status, steps.at(-1));
+      const next = steps.at(-1) === 'completed' ? 'cancelled' : 'completed';
+      await assert.rejects(updateDoc(adminRef, { status: next, updatedAt: serverTimestamp() }), denied);
+    }
+    const skipped = doc(guest, 'orders', `${id}-skipped`);
+    await setDoc(skipped, order);
+    await assert.rejects(updateDoc(doc(admin, 'orders', `${id}-skipped`), { status: 'delivering', updatedAt: serverTimestamp() }), denied);
+
+    const profile = doc(profileOwner, 'users', 'customer');
+    const adminProfile = doc(admin, 'users', 'customer');
+    const customerData = { uid: 'customer', email: 'customer@example.com', name: 'Cliente', role: 'customer', createdAt: serverTimestamp() };
+    const tombstone = { uid: 'customer', role: 'customer', deletedAt: serverTimestamp() };
+    await setDoc(profile, customerData);
+    await assert.rejects(setDoc(profile, tombstone), denied);
+    await assert.rejects(setDoc(doc(other, 'users', 'customer'), tombstone), denied);
+    await assert.rejects(setDoc(doc(unverifiedAdmin, 'users', 'customer'), tombstone), denied);
+    await assert.rejects(setDoc(adminProfile, { ...tombstone, name: 'Cliente' }), denied);
+    const adminOwnProfile = doc(admin, 'users', 'admin');
+    await setDoc(adminOwnProfile, { uid: 'admin', email: 'pakaloko123@hotmail.com', name: 'Admin', role: 'admin' });
+    await assert.rejects(setDoc(adminOwnProfile, { uid: 'admin', role: 'customer', deletedAt: serverTimestamp() }), denied);
+    await setDoc(adminProfile, tombstone);
+    const marked = await getDoc(adminProfile);
+    assert.deepEqual(Object.keys(marked.data()).sort(), ['deletedAt', 'role', 'uid']);
+    await assert.rejects(setDoc(profile, customerData), denied);
+    await assert.rejects(setDoc(profile, customerData, { merge: true }), denied);
+    assert.equal((await getDoc(doc(admin, 'orders', `${id}-owned`))).data().userId, 'customer');
+    assert.ok(!(await getDocs(query(collection(admin, 'users'), orderBy('name')))).docs.some(item => item.id === 'customer'));
   } finally {
     await Promise.all(apps.map(deleteApp));
   }

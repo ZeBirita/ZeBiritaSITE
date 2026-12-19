@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
-test('menu function starts and rejects anonymous requests', () => {
-  const entry = new URL('../api/admin/menu.js', import.meta.url).href;
+function testAnonymousRequest(name, method) {
+  const entry = new URL(`../api/admin/${name}.js`, import.meta.url).href;
   const script = `
     const { default: handler } = await import(${JSON.stringify(entry)});
     const response = {
@@ -13,7 +13,7 @@ test('menu function starts and rejects anonymous requests', () => {
         if (this.code !== 401 || body.error !== 'Request failed') process.exitCode = 1;
       },
     };
-    await handler({ method: 'GET', headers: { host: 'localhost' } }, response);
+    await handler({ method: ${JSON.stringify(method)}, headers: { host: 'localhost' } }, response);
     if (response.code !== 401) process.exitCode = 1;
   `;
   const result = spawnSync(process.execPath, [
@@ -35,7 +35,10 @@ test('menu function starts and rejects anonymous requests', () => {
   });
   assert.equal(result.error, undefined);
   assert.equal(result.status, 0, result.stderr);
-});
+}
+
+test('menu function starts and rejects anonymous requests', () => testAnonymousRequest('menu', 'GET'));
+test('customer function starts and rejects anonymous requests', () => testAnonymousRequest('customer', 'POST'));
 
 test('Firebase Admin rejects invalid tokens with revocation checking enabled', async () => {
   const { initializeApp, deleteApp } = await import('firebase-admin/app');

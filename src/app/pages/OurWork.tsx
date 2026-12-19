@@ -227,6 +227,18 @@ export function OurWork() {
                                 <span className="font-semibold text-zinc-100">{t('Alvor, Parchal e Ferragudo:')}</span>
                                 <span className="whitespace-nowrap text-lg font-black text-amber-300">3,00 €</span>
                             </div>
+                            <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                                <span className="font-semibold text-zinc-100">{t('Lagoa:')}</span>
+                                <span className="whitespace-nowrap text-lg font-black text-amber-300">5,00 €</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                                <span className="font-semibold text-zinc-100">{t('Silves:')}</span>
+                                <span className="whitespace-nowrap text-lg font-black text-amber-300">6,00 €</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                                <span className="font-semibold text-zinc-100">{t('Carvoeiro e Autódromo:')}</span>
+                                <span className="whitespace-nowrap text-lg font-black text-amber-300">10,00 €</span>
+                            </div>
                             <div className="rounded-2xl border border-sky-300/20 bg-sky-300/[0.05] p-4">
                                 <p className="font-semibold text-zinc-100">{t('Demais localidades:')}</p>
                                 <p className="mt-1 text-sm leading-6 text-zinc-400">
