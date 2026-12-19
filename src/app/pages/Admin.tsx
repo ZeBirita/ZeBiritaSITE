@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, ShieldCheck, Users, ClipboardList, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
-import { getAllOrders, getRegisteredCustomers, Order, OrderStatus, updateOrderStatus } from '../data/orders';
+import { subscribeAllOrders, getRegisteredCustomers, Order, OrderStatus, updateOrderStatus } from '../data/orders';
 import { formatPrice } from '../utils/price';
 import { useLanguage } from '../context/LanguageContext';
 import { localizedErrorMessage } from '../utils/localizedError';
@@ -49,22 +49,35 @@ export function Admin() {
   const [customers, setCustomers] = useState<Record<string, unknown>[]>([]);
   const [filter, setFilter] = useState<OrderFilter>('all');
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [loadingCustomers, setLoadingCustomers] = useState(true);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getAllOrders(), getRegisteredCustomers()])
-      .then(([allOrders, registeredCustomers]) => {
+    const unsubscribe = subscribeAllOrders(
+      (allOrders) => {
         if (!active) return;
         setOrders(allOrders);
-        setCustomers(registeredCustomers as Record<string, unknown>[]);
+        setLoadingOrders(false);
+      },
+      (error) => {
+        if (!active) return;
+        console.error('Não foi possível carregar os pedidos:', error);
+        toast.error(localizedErrorMessage(error, 'Não foi possível carregar os dados administrativos.', t));
+        setLoadingOrders(false);
+      },
+    );
+    getRegisteredCustomers()
+      .then((registeredCustomers) => {
+        if (active) setCustomers(registeredCustomers as Record<string, unknown>[]);
       })
       .catch((error) => {
+        if (!active) return;
         console.error('Não foi possível carregar os dados administrativos:', error);
         toast.error(localizedErrorMessage(error, 'Não foi possível carregar os dados administrativos.', t));
       })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .finally(() => { if (active) setLoadingCustomers(false); });
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   const visibleOrders = useMemo(() => {
@@ -105,7 +118,7 @@ export function Admin() {
           <button onClick={() => setTab('menu')} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 ${tab === 'menu' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}><BookOpen className="h-4 w-4" /> {t('Cardápio')}</button>
         </div>
 
-        {tab === 'menu' ? <AdminMenu /> : loading ? <p className="py-10 text-center text-muted-foreground">{t('A carregar...')}</p> : tab === 'orders' ? (
+        {tab === 'menu' ? <AdminMenu /> : (tab === 'orders' ? loadingOrders : loadingCustomers) ? <p className="py-10 text-center text-muted-foreground">{t('A carregar...')}</p> : tab === 'orders' ? (
           <>
             <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto]">
               <label className="relative block">

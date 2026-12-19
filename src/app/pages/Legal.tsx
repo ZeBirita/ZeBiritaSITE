@@ -80,14 +80,14 @@ export function Legal() {
                 </dl>
               </address>
               <h3 className="mt-7 font-bold text-white">{t('Dados tratados e finalidades')}</h3>
-              <p className="mt-2 text-sm leading-6 text-zinc-300">{t('Quando cria uma conta, o Firebase Authentication trata os dados de autenticação e o Firestore guarda o perfil com nome, e-mail, telefone e morada padrão, se fornecidos. O histórico de pedidos só é registado no Firestore para utilizadores autenticados.')}</p>
-              <p className="mt-3 text-sm leading-6 text-zinc-300">{t('No checkout, o site usa os dados de contacto e entrega, os produtos e quantidades, o método de pagamento e as notas que introduzir para preparar uma mensagem de pedido no WhatsApp. Para visitantes, o site não grava o pedido no Firestore. A mensagem só é transmitida se o utilizador a enviar no WhatsApp.')}</p>
+              <p className="mt-2 text-sm leading-6 text-zinc-300">{t('Quando cria uma conta, o Firebase Authentication trata os dados de autenticação e o Firestore guarda o perfil com nome, e-mail, telefone e morada padrão, se fornecidos. Os pedidos são registados no Firestore, mesmo sem conta.')}</p>
+              <p className="mt-3 text-sm leading-6 text-zinc-300">{t('No checkout, o site guarda os dados de contacto e entrega, os produtos e quantidades, o método de pagamento e as notas para gerir o pedido e preparar uma mensagem no WhatsApp. A mensagem só é transmitida se o utilizador a enviar no WhatsApp.')}</p>
               <p className="mt-3 text-sm leading-6 text-zinc-300">{t('Se utilizar a localização ou o mapa, o navegador pode fornecer coordenadas; o site pode solicitar ao Nominatim a conversão dessas coordenadas em endereço. Não é necessário usar esta funcionalidade para preencher o checkout manualmente.')}</p>
 
               <h3 className="mt-7 font-bold text-white">{t('Bases e destinatários')}</h3>
               <p className="mt-2 text-sm leading-6 text-zinc-300">{t('O tratamento dos dados necessários à conta e ao pedido assenta na execução de contrato ou de diligências pré-contratuais solicitadas pelo cliente. Os dados necessários à faturação e a outras obrigações fiscais são tratados para cumprimento de obrigações legais.')}</p>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-300">
-                <li>{t('Firebase/Google: autenticação e, para contas autenticadas, perfil e pedidos no Firestore, incluindo cache persistente local.')}</li>
+                <li>{t('Firebase/Google: autenticação, perfis e pedidos no Firestore, incluindo cache persistente local.')}</li>
                 <li>{t('Google Sheets e Apps Script: disponibilização pública do catálogo e dos horários, com cache local do catálogo no navegador.')}</li>
                 <li>{t('Vercel: alojamento e entrega técnica do site.')}</li>
                 <li>{t('WhatsApp/Meta: abertura do serviço externo com uma mensagem pré-preenchida; a transmissão depende do envio feito pelo utilizador.')}</li>
@@ -116,7 +116,7 @@ export function Legal() {
               <h3 className="mt-6 font-bold text-white">{t('Valores e pagamento apresentados no checkout')}</h3>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-300">
                 <li>{t('Se o subtotal dos produtos for inferior a 10 €, o checkout acrescenta a diferença necessária para atingir 10 €, identificada como taxa de pedido mínimo.')}</li>
-                <li>{t('A taxa de entrega apresentada é 1 € para Portimão e 3 € para Alvor, Ferragudo e Parchal.')}</li>
+                <li>{t('A taxa de entrega apresentada é 1 € para Portimão, 3 € para Alvor, Ferragudo e Parchal, 5 € para Lagoa, 6 € para Silves e 10 € para Carvoeiro e Autódromo.')}</li>
                 <li>{t('Para “Outras localidades”, a taxa está sujeita a confirmação pelo WhatsApp. O total mostrado antes dessa confirmação é provisório.')}</li>
                 <li>{t('As formas de pagamento atualmente apresentadas são MB Way, Multibanco e dinheiro, conforme as opções disponíveis no checkout.')}</li>
               </ul>

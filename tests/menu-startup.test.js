@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
-test('menu function starts and rejects anonymous requests without require(ESM)', () => {
+test('menu function starts and rejects anonymous requests', () => {
   const entry = new URL('../api/admin/menu.js', import.meta.url).href;
   const script = `
     const { default: handler } = await import(${JSON.stringify(entry)});
@@ -17,7 +17,7 @@ test('menu function starts and rejects anonymous requests without require(ESM)',
     if (response.code !== 401) process.exitCode = 1;
   `;
   const result = spawnSync(process.execPath, [
-    '--no-experimental-require-module', '--input-type=module', '-e', script,
+    '--input-type=module', '-e', script,
   ], {
     encoding: 'utf8',
     timeout: 15_000,

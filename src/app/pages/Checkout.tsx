@@ -9,6 +9,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { formatPrice } from '../utils/price';
 import { useAuth } from '../context/AuthContext';
 import { createOrderCode, saveOrder } from '../data/orders';
+import { deliveryCities, getDeliveryCity, getDeliveryFee } from '../data/delivery';
 import { localizedErrorMessage } from '../utils/localizedError';
 
 const useGeolocation = () => {
@@ -54,34 +55,6 @@ const getAddressFromCoords = async (lat: number, lng: number): Promise<Address> 
     postalCode: data.address.postcode || '',
     coordinates: { lat: parseFloat(data.lat), lng: parseFloat(data.lon) },
   };
-};
-
-const deliveryCities = ['Portimão', 'Alvor', 'Ferragudo', 'Parchal', 'Outras localidades'] as const;
-
-const normalizeCityName = (city: string) =>
-  city
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLocaleLowerCase();
-
-const getDeliveryCity = (city: string) => {
-  if (!city.trim()) return '';
-  return deliveryCities.find((deliveryCity) => normalizeCityName(deliveryCity) === normalizeCityName(city))
-    ?? 'Outras localidades';
-};
-
-const getDeliveryFee = (city: string): number | null => {
-  switch (city) {
-    case 'Portimão':
-      return 1;
-    case 'Alvor':
-    case 'Ferragudo':
-    case 'Parchal':
-      return 3;
-    default:
-      return null;
-  }
 };
 
 const groupPhoneDigits = (digits: string) => (digits.match(/\d{1,3}/g) ?? []).join(' ');
@@ -392,29 +365,27 @@ export function Checkout() {
             'Dinheiro'
         ;
 
-      if (user) {
-        await saveOrder({
-          orderCode,
-          userId: user.uid,
-          userName: profile?.name || user.displayName || user.email?.split('@')[0] || '',
-          userEmail: user.email ?? '',
-          userPhone: phone.trim(),
-          items: cart.map((item) => ({
-            id: item.drink.id,
-            name: item.drink.name,
-            quantity: item.quantity,
-            unitPrice: item.drink.price,
-          })),
-          productsSubtotal: total,
-          minimumOrderFee: subtotal,
-          deliveryFee: deliveryFee ?? 1,
-          totalAmount: orderTotal,
-          address,
-          paymentMethod: selectedPaymentMethod,
-          notes: notes.trim(),
-          status: 'pending',
-        });
-      }
+      await saveOrder({
+        orderCode,
+        userId: user?.uid ?? '',
+        userName: profile?.name || user?.displayName || user?.email?.split('@')[0] || '',
+        userEmail: user?.email ?? '',
+        userPhone: phone.trim(),
+        items: cart.map((item) => ({
+          id: item.drink.id,
+          name: item.drink.name,
+          quantity: item.quantity,
+          unitPrice: item.drink.price,
+        })),
+        productsSubtotal: total,
+        minimumOrderFee: subtotal,
+        deliveryFee: deliveryFee ?? 1,
+        totalAmount: orderTotal,
+        address,
+        paymentMethod: selectedPaymentMethod,
+        notes: notes.trim(),
+        status: 'pending',
+      });
 
       let message = 'Olá! Gostaria de fazer um pedido:';
       message += `\n\nCÓDIGO DO PEDIDO: ${orderCode}`;

@@ -41,7 +41,9 @@ O serviço foi pensado para tornar a experiência de adquirir bebidas mais prát
    ```
 4. Configure as mesmas variáveis no ambiente de build do Vercel. As variáveis `VITE_*` são incluídas no bundle do navegador; não coloque segredos de servidor nelas. A proteção dos dados é aplicada pelas regras Firestore, que também precisam ser publicadas.
 
-Os perfis são gravados em `users/{uid}` e os pedidos em `orders`. O histórico, o painel administrativo (`/admin`) e o registo do pedido antes de abrir o WhatsApp exigem Firebase configurado. Visitantes continuam a navegar e podem finalizar o checkout pelo WhatsApp sem gravar o pedido. A alteração de estados está limitada às transições permitidas nas regras; para adicionar outros estados, atualize as regras e a aplicação em conjunto.
+Os perfis são gravados em `users/{uid}` e todos os pedidos, incluindo os de visitantes, em `orders`, antes de abrir o WhatsApp. O checkout exige Firebase configurado e a gravação confirmada; uma falha impede o redirecionamento. O administrador pode consultar os pedidos pelo telefone. Pedidos feitos sem sessão ficam visíveis ao administrador, mas não são associados posteriormente a contas de cliente. Pedidos de visitante efetuados antes desta funcionalidade não foram gravados e não podem ser recuperados. Publique as regras e índices antes da nova versão do site. A criação de pedidos por visitantes permite gravações públicas: acompanhe quotas e abuso e, antes de uma operação de maior escala, implemente proteção contra abuso e limitação de tráfego num servidor confiável. A alteração de estados está limitada às transições permitidas nas regras; para adicionar outros estados, atualize as regras e a aplicação em conjunto.
+
+Para testar as permissões de pedidos localmente, com a Firebase CLI e Java instalados, execute `firebase emulators:exec --project demo-ze-birita --only firestore "node --test tests/firestore-orders.emulator.test.js"`. O teste usa apenas o emulador; `npm test` sem emulador ignora esse teste.
 
 O acesso ADM exige que o Firebase Authentication confirme o e-mail configurado. Se esse endereço for cadastrado ou usado para entrar sem verificação, o sistema envia um link de verificação e encerra a sessão; após confirmar, entre novamente. As regras do Firestore também verificam a declaração `email_verified` do token.
 
@@ -135,7 +137,8 @@ Para configurar as gravações:
    mensagens, e restrinja o acesso às definições do projeto. Se uma chave for
    exposta, revogue-a e substitua-a. Configure também as variáveis públicas
    `VITE_FIREBASE_*` e `VITE_SHEETS_API_URL` como já descrito.
-4. Publique a aplicação na Vercel com Node.js 24.x e teste usando a conta ADM.
+4. Publique a aplicação na Vercel com Node.js 24.12 ou superior (dentro da
+   versão 24) e teste usando a conta ADM.
    O endpoint valida a assinatura, o projeto, a revogação e o e-mail verificado
    do token Firebase no servidor; qualquer outro utilizador é recusado. O
    servidor valida os campos e grava apenas as células pretendidas como dados,

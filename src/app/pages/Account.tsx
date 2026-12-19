@@ -4,6 +4,7 @@ import { Loader2, LogOut, PackageCheck, RefreshCw, Save, Shield, ShoppingBag } f
 import { toast } from 'sonner';
 import { Address, newAddress } from '../types';
 import { Order, OrderStatus, subscribeOrdersForUser } from '../data/orders';
+import { deliveryCities, getDeliveryCity } from '../data/delivery';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../utils/price';
@@ -59,7 +60,8 @@ export function Account() {
     if (!profile) return;
     setName(profile.name);
     setPhone(profile.phone);
-    setAddress(profile.defaultAddress ?? newAddress);
+    const savedAddress = profile.defaultAddress ?? newAddress;
+    setAddress({ ...savedAddress, city: getDeliveryCity(savedAddress.city) });
   }, [profile]);
 
   useEffect(() => {
@@ -243,23 +245,17 @@ export function Account() {
               <label className="text-sm">{t('E-mail')}
                 <input disabled value={profile?.email ?? ''} className="mt-2 w-full rounded-lg border border-border bg-secondary px-4 py-3 text-muted-foreground" />
               </label>
-              <label className="text-sm">{t('Telefone / WhatsApp')}
-                <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="+351 912 345 678" className="mt-2 w-full rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
-              </label>
-              <label className="text-sm">{t('Rua / Endereço')}
+              <label className="text-sm">{t('Endereço')}
                 <input value={address.street} onChange={(event) => setAddress({ ...address, street: event.target.value })} className="mt-2 w-full rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
               </label>
-              <label className="text-sm">{t('Número')}
-                <input value={address.number} onChange={(event) => setAddress({ ...address, number: event.target.value })} className="mt-2 w-full rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
-              </label>
-              <label className="text-sm">{t('Complemento')}
-                <input value={address.complement ?? ''} onChange={(event) => setAddress({ ...address, complement: event.target.value })} className="mt-2 w-full rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
-              </label>
               <label className="text-sm">{t('Cidade')}
-                <input value={address.city} onChange={(event) => setAddress({ ...address, city: event.target.value })} className="mt-2 w-full rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
+                <select value={address.city} onChange={(event) => setAddress({ ...address, city: event.target.value })} className="mt-2 w-full rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary">
+                  <option value="">{t('Selecionar')}</option>
+                  {deliveryCities.map((city) => <option key={city} value={city}>{t(city)}</option>)}
+                </select>
               </label>
-              <label className="text-sm">{t('Código postal')}
-                <input value={address.postalCode} onChange={(event) => setAddress({ ...address, postalCode: event.target.value })} className="mt-2 w-full rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
+              <label className="text-sm">{t('Telefone / WhatsApp')}
+                <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="+351 912 345 678" className="mt-2 w-full rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
               </label>
             </div>
             <button disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" /> {saving ? t('A guardar...') : t('Guardar dados')}</button>

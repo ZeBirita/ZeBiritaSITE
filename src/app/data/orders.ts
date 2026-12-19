@@ -87,9 +87,16 @@ export function subscribeOrdersForUser(
   );
 }
 
-export async function getAllOrders() {
+export function subscribeAllOrders(
+  onOrders: (orders: Order[]) => void,
+  onError: (error: FirestoreError) => void,
+) {
   const { db: firestore } = requireFirebase();
-  return mapOrders(await getDocs(query(collection(firestore, 'orders'), orderBy('createdAt', 'desc'))));
+  return onSnapshot(
+    query(collection(firestore, 'orders'), orderBy('createdAt', 'desc')),
+    (snapshot) => onOrders(mapOrders(snapshot)),
+    onError,
+  );
 }
 
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
