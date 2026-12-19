@@ -8,9 +8,10 @@ import { Address, typePaymentMethod, PaymentMethods, newAddress } from '../types
 import { useLanguage } from '../context/LanguageContext';
 import { formatPrice } from '../utils/price';
 import { useAuth } from '../context/AuthContext';
-import { createOrderCode, saveOrder } from '../data/orders';
+import { createOrderCode, saveOrder, type NewOrder } from '../data/orders';
 import { deliveryCities, getDeliveryCity, getDeliveryFee } from '../data/delivery';
 import { localizedErrorMessage } from '../utils/localizedError';
+import { formatWhatsAppOrder } from '../utils/whatsappOrder';
 
 const useGeolocation = () => {
   const [loading, setLoading] = useState(false);
@@ -97,6 +98,7 @@ export function Checkout() {
   const [address, setAddress] = useState<Address>(newAddress);
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [notesLineLimitReached, setNotesLineLimitReached] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<typePaymentMethod>(null);
   const [needChange, setNeedChange] = useState(true);
   const [payingAmountInput, setPayingAmountInput] = useState('');
@@ -357,15 +359,7 @@ export function Checkout() {
 
     try {
       const orderCode = createOrderCode();
-      const addressText = `${address.street}${address.number ? ', ' + address.number : ''}\n${address.postalCode} ${address.city}`;
-
-      const paymentText =
-        selectedPaymentMethod == 'mbway' ? 'MB Way' :
-          selectedPaymentMethod == 'multibanco' ? 'Multibanco' :
-            'Dinheiro'
-        ;
-
-      await saveOrder({
+      const order: NewOrder = {
         orderCode,
         userId: user?.uid ?? '',
         userName: profile?.name || user?.displayName || user?.email?.split('@')[0] || '',
@@ -385,41 +379,14 @@ export function Checkout() {
         paymentMethod: selectedPaymentMethod,
         notes: notes.trim(),
         status: 'pending',
+      };
+      await saveOrder(order);
+      const message = formatWhatsAppOrder(order, {
+        customerName: profile?.name?.trim() || user?.displayName?.trim() || '',
+        deliveryFeeText,
+        needChange,
+        payingAmount,
       });
-
-      let message = 'Olá! Gostaria de fazer um pedido:';
-      message += `\n\nCÓDIGO DO PEDIDO: ${orderCode}`;
-      message += `\n\nPRODUTOS:`;
-
-      cart.forEach((item) => {
-        message += `\n\n- ${item.quantity} x ${item.drink.name} - ${formatPrice(item.drink.price)} cada (${formatPrice(item.drink.price * item.quantity)})`;
-      });
-
-      message += `\n\nTOTAL: ${formatPrice(orderTotal)}`;
-      message += `\nForma de pagamento: ${paymentText}`;
-
-      if (paymentText === 'Dinheiro') {
-        if (needChange) {
-          message += `\nValor que irá pagar: ${formatPrice(payingAmount)}`;
-          message += `\nTroco a devolver: ${formatPrice(payingAmount - orderTotal)}`;
-        } else {
-          message += `\nTroco: Não necessário`;
-        }
-      }
-
-      if (subtotal > 0) {
-        message += `\nValor de taxa mínima pago pelo cliente: ${formatPrice(subtotal)}`;
-      }
-
-      message += `\nTaxa de entrega: ${deliveryFeeText}`;
-
-      message += `\n\nENDEREÇO DE ENTREGA:\n${addressText}`;
-      message += `\nTelefone / WhatsApp: ${phone.trim()}`;
-      if (notes.trim()) message += `\n\nOBSERVAÇÕES:\n${notes.trim()}`;
-
-      if (address.coordinates) {
-        message += `\nLocalização (Google Maps): https://www.google.com/maps?q=${address.coordinates.lat},${address.coordinates.lng}`;
-      }
 
       const whatsappUrl = `https://wa.me/351931835337?text=${encodeURIComponent(message)}`;
       clearCart();
@@ -563,8 +530,28 @@ export function Checkout() {
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-card border border-border rounded-xl p-6">
               <label className="block text-sm font-medium">{t('Observações do pedido')}
-                <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} maxLength={500} placeholder={t('Instruções para a entrega ou alterações no pedido (opcional)')} className="mt-2 w-full resize-y rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary" />
+                <textarea
+                  value={notes}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if ((value.match(/\n/g) ?? []).length > 3) {
+                      setNotesLineLimitReached(true);
+                    } else {
+                      setNotes(value);
+                      setNotesLineLimitReached(false);
+                    }
+                  }}
+                  rows={3}
+                  maxLength={300}
+                  aria-describedby="notes-limits"
+                  placeholder={t('Instruções para a entrega ou alterações no pedido (opcional)')}
+                  className="mt-2 w-full resize-y rounded-lg border border-border bg-input-background px-4 py-3 outline-none focus:border-primary"
+                />
               </label>
+              <p id="notes-limits" className="mt-1 text-xs text-muted-foreground">
+                {t('Máximo de 300 caracteres e 3 quebras de linha.')} ({notes.length}/300)
+              </p>
+              {notesLineLimitReached && <p role="alert" className="mt-1 text-xs text-red-500">{t('O limite é de 3 quebras de linha.')}</p>}
             </motion.div>
 
             <motion.div ref={paymentBoxRef} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-card border border-border rounded-xl p-6">
@@ -760,21 +747,26 @@ export function Checkout() {
                 )}
               </motion.button>
 
-              {(!isProcessing && isCheckoutDataInvalid) && (
-                <p role="status" aria-live="polite" className="text-sm text-red-500 text-center mt-2">
-                  {!address.street.trim()
-                    ? t('Por favor, preencha o endereço de entrega para continuar.')
-                    : !address.city
-                      ? t('Por favor, selecione a cidade para continuar.')
-                    : !hasCompletePhone(phone)
-                      ? t('Por favor, preencha o telefone / WhatsApp para continuar.')
-                    : paymentMethod === null
-                      ? t('Por favor, selecione uma forma de pagamento para continuar.')
-                      : paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount
-                        ? t('Por favor, insira um valor para troco ou selecione "Não" para troco.')
-                        : ''
-                  }
-                </p>
+              {(!isProcessing && (isCheckoutDataInvalid || !ageAndTermsAccepted)) && (
+                <div role="status" aria-live="polite" className="text-sm text-red-500 text-center mt-2">
+                  {isCheckoutDataInvalid && (
+                    <p>
+                      {!address.street.trim()
+                        ? t('Por favor, preencha o endereço de entrega para continuar.')
+                        : !address.city
+                          ? t('Por favor, selecione a cidade para continuar.')
+                        : !hasCompletePhone(phone)
+                          ? t('Por favor, preencha o telefone / WhatsApp para continuar.')
+                        : paymentMethod === null
+                          ? t('Por favor, selecione uma forma de pagamento para continuar.')
+                          : paymentMethod === 'cash' && needChange && payingAmount < minPayingAmount
+                            ? t('Por favor, insira um valor para troco ou selecione "Não" para troco.')
+                            : ''
+                      }
+                    </p>
+                  )}
+                  {!ageAndTermsAccepted && <p>{t('Confirme a idade e aceite os termos para continuar.')}</p>}
+                </div>
               )}
 
               <p className="text-xs text-muted-foreground text-center mt-4">

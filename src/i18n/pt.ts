@@ -251,6 +251,8 @@ export const pt = {
   "atualizado.": "atualizado.",
   "Telefone / WhatsApp *": "Telefone / WhatsApp *",
   "Observações do pedido": "Observações do pedido",
+  "Máximo de 300 caracteres e 3 quebras de linha.": "Máximo de 300 caracteres e 3 quebras de linha.",
+  "O limite é de 3 quebras de linha.": "O limite é de 3 quebras de linha.",
   "Instruções para a entrega ou alterações no pedido (opcional)": "Instruções para a entrega ou alterações no pedido (opcional)",
   "Por favor, preencha o telefone / WhatsApp para continuar.": "Por favor, preencha o telefone / WhatsApp para continuar.",
   "Não foi possível registar o pedido. Tente novamente.": "Não foi possível registar o pedido. Tente novamente.",

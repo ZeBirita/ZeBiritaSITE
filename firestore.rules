@@ -75,7 +75,8 @@ service cloud.firestore {
         && request.resource.data.address.city is string
         && request.resource.data.paymentMethod in ['cash', 'mbway', 'multibanco']
         && request.resource.data.notes is string
-        && request.resource.data.notes.size() <= 2000
+        && request.resource.data.notes.size() <= 300
+        && request.resource.data.notes.matches('([^\\r\\n]*(\\r\\n|\\r|\\n)){0,3}[^\\r\\n]*')
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isConfiguredAdmin()

@@ -253,6 +253,8 @@ export const en = {
   'atualizado.': 'updated.',
   'Telefone / WhatsApp *': 'Phone / WhatsApp *',
   'Observações do pedido': 'Order notes',
+  'Máximo de 300 caracteres e 3 quebras de linha.': 'Maximum of 300 characters and 3 line breaks.',
+  'O limite é de 3 quebras de linha.': 'The limit is 3 line breaks.',
   'Instruções para a entrega ou alterações no pedido (opcional)': 'Delivery instructions or order changes (optional)',
   'Por favor, preencha o telefone / WhatsApp para continuar.': 'Please enter a phone number / WhatsApp to continue.',
   'Não foi possível registar o pedido. Tente novamente.': 'Could not save your order. Please try again.',

@@ -65,6 +65,15 @@ test('guest orders are visible to admins but not to customers, even with a match
     await assert.rejects(getDoc(doc(other, 'orders', `${id}-owned`)), denied);
     await updateDoc(doc(admin, 'orders', id), { status: 'preparing', updatedAt: serverTimestamp() });
 
+    const validNotes = ['a'.repeat(300), 'é'.repeat(300), '😀'.repeat(150), 'uma\nduas\ntrês\nquatro', 'uma\r\nduas\rtrês\nquatro'];
+    for (const [index, notes] of validNotes.entries()) {
+      await setDoc(doc(guest, 'orders', `${id}-notes-valid-${index}`), { ...order, notes });
+    }
+    const invalidNotes = ['a'.repeat(301), 'uma\nduas\ntrês\nquatro\ncinco', 'uma\r\nduas\rtrês\nquatro\rcinco'];
+    for (const [index, notes] of invalidNotes.entries()) {
+      await assert.rejects(setDoc(doc(guest, 'orders', `${id}-notes-invalid-${index}`), { ...order, notes }), denied);
+    }
+
     const transitions = [
       ['completed'],
       ['cancelled'],
