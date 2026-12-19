@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Loader2, LogOut, PackageCheck, RefreshCw, Save, Shield, ShoppingBag } from 'lucide-react';
+import { BookOpen, Loader2, LogOut, PackageCheck, RefreshCw, Save, Shield, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { Address, newAddress } from '../types';
 import { Order, OrderStatus, subscribeOrdersForUser } from '../data/orders';
@@ -231,7 +231,8 @@ export function Account() {
           </div>
           <div className="flex flex-wrap gap-2">
             {isAdmin && <Link to="/admin" className="inline-flex items-center gap-2 rounded-lg border border-primary/40 px-4 py-2 text-primary hover:bg-primary/10"><Shield className="h-4 w-4" /> {t('Painel ADM')}</Link>}
-            <button onClick={() => void handleSignOut()} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 hover:border-primary/50"><LogOut className="h-4 w-4" /> {t('Sair')}</button>
+            <button onClick={() => void handleSignOut()} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 hover:border-primary/50"><LogOut className="h-4 w-4" /> {t('Sair da conta')}</button>
+            <Link to="/#catalogo" className="inline-flex items-center gap-2 rounded-lg border border-primary/40 px-4 py-2 text-primary hover:bg-primary/10"><BookOpen className="h-4 w-4" /> {t('Voltar ao Cardápio')}</Link>
           </div>
         </div>
 

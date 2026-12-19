@@ -68,7 +68,7 @@ export function Login() {
     }
     try {
       await resetPassword(email.trim());
-      toast.success(t('Enviámos um e-mail para redefinir a sua palavra-passe.'));
+      toast.success(t('Se existir uma conta com este e-mail, receberá um link para redefinir a palavra-passe. Verifique também a pasta de spam.'));
     } catch (error) {
       toast.error(localizedErrorMessage(error, 'Não foi possível enviar o e-mail de recuperação.', t));
     }
