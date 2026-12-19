@@ -123,7 +123,7 @@ export function Home() {
                 <button onClick={scrollToCatalog} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 font-bold text-zinc-950 transition hover:bg-amber-300">
                   {t('Ver Cardápio Gelado')} <ArrowDown className="h-4 w-4" />
                 </button>
-                <a href="https://www.order.store/store/ze-birita/iRH6uteAVgG1x-BytF3OPg" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 font-semibold text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08]">
+                <a href="https://www.order.store/store/ze-birita/iRH6uteAVgG1x-BytF3OPg" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/4 px-5 font-semibold text-zinc-200 transition hover:border-white/25 hover:bg-white/8">
                   {t('Pedir no Uber Eats')} <ArrowRight className="h-4 w-4" />
                 </a>
               </div>
@@ -132,9 +132,9 @@ export function Home() {
           </div>
 
           <motion.div initial={{ opacity: 0, y: 18, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .65 }} className="relative mx-auto w-full max-w-xl">
-            <div className="absolute -inset-8 rounded-full bg-amber-400/[0.08] blur-3xl" />
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-zinc-800/80 to-zinc-950 p-4 shadow-2xl sm:p-6">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-black/20" aria-label={t('Imagens de bebidas geladas')} aria-live="off">
+            <div className="absolute -inset-8 rounded-full bg-amber-400/8 blur-3xl" />
+            <div className="relative overflow-hidden rounded-4xl border border-white/10 bg-linear-to-br from-zinc-800/80 to-zinc-950 p-4 shadow-2xl sm:p-6">
+              <div className="relative aspect-4/3 overflow-hidden rounded-2xl bg-black/20" aria-label={t('Imagens de bebidas geladas')} aria-live="off">
               <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true">
                 {snowflakes.map((flake) => (
                   <motion.div
@@ -166,7 +166,7 @@ export function Home() {
                   />
                 </AnimatePresence>
               </div>
-              <div className="flex items-center justify-between border-t border-white/[0.08] pt-5">
+              <div className="flex items-center justify-between border-t border-white/8 pt-5">
                 <div><p className="text-xs uppercase tracking-[.2em] text-zinc-500">{t('O toque final')}</p><p className="mt-1 font-bold text-zinc-100">{t('Bebida gelada. Gelo a sério.')}</p></div>
                 <div className="rounded-full bg-amber-400/10 p-3 text-amber-300"><Zap className="h-5 w-5" /></div>
               </div>
@@ -175,7 +175,7 @@ export function Home() {
         </div>
       </section>
 
-      <section aria-label={t('Marcas e ocasiões')} className="overflow-hidden border-y border-white/[0.07] bg-white/[0.02] py-5">
+      <section aria-label={t('Marcas e ocasiões')} className="overflow-hidden border-y border-white/[0.07] bg-white/2 py-5">
         <Marquee items={brands} reverse={false} />
         <Marquee items={moments.map(t)} reverse />
       </section>
@@ -192,11 +192,11 @@ export function Home() {
               [t('02'), t('Vai no saco com gelo'), t('Preparamos tudo em um saco resistente cheio de gelo para manter a temperatura perfeita.'), '/assets/combovodka70cl.jpg'],
               [t('03'), t('Receba onde estiver'), t('Entrega ágil em Portimão direto na sua casa, alojamento ou encontro.'), '/assets/Sagres25clpack.jpg'],
             ].map(([number, title, copy, image]) => (
-              <article key={number} className="group relative min-h-52 overflow-hidden rounded-2xl border border-white/[0.08] transition hover:border-amber-400/30">
+              <article key={number} className="group relative min-h-52 overflow-hidden rounded-2xl border border-white/8 transition hover:border-amber-400/30">
                 <img src={image} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-45 transition-transform duration-500 group-hover:scale-105" />
                 <div aria-hidden="true" className="absolute inset-0 bg-zinc-950/75 backdrop-blur-[3px]" />
                 <div className="relative z-10 p-6">
-                  <span className="absolute -right-2 -top-8 -z-10 select-none text-8xl font-black text-white/[0.06] transition group-hover:text-amber-400/[0.1]">{number}</span>
+                  <span className="absolute -right-2 -top-8 -z-10 select-none text-8xl font-black text-white/6 transition group-hover:text-amber-400/10">{number}</span>
                   <span className="text-sm font-bold tracking-widest text-amber-400">{number}</span>
                   <h3 className="mt-8 text-xl font-bold">{title}</h3>
                   <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-300">{copy}</p>
@@ -251,10 +251,10 @@ function Marquee({ items, reverse }: { items: string[]; reverse: boolean }) {
 
   return (
     <div ref={containerRef} className="group flex overflow-hidden px-2 py-2">
-      <div style={trackStyle} className={`marquee-track flex w-max group-hover:[animation-play-state:paused] ${hasMeasured ? '' : 'marquee-track-paused'} ${reverse ? 'marquee-track-reverse' : ''}`}>
+      <div style={trackStyle} className={`marquee-track flex w-max group-hover:paused ${hasMeasured ? '' : 'marquee-track-paused'} ${reverse ? 'marquee-track-reverse' : ''}`}>
         {Array.from({ length: copyCount }, (_, copy) => (
           <div key={copy} ref={copy === 0 ? firstCopyRef : undefined} aria-hidden={copy > 0} className="flex shrink-0 items-center gap-3 pr-3">
-            {items.map((item, index) => <span key={`${copy}-${item}-${index}`} className={`rounded-full border px-4 py-2 text-xs font-semibold sm:text-sm ${reverse ? 'border-sky-300/15 bg-sky-300/[0.04] text-sky-100/80' : 'border-white/10 bg-white/[0.035] text-zinc-300'}`}>{item}</span>)}
+            {items.map((item, index) => <span key={`${copy}-${item}-${index}`} className={`rounded-full border px-4 py-2 text-xs font-semibold sm:text-sm ${reverse ? 'border-sky-300/15 bg-sky-300/4 text-sky-100/80' : 'border-white/10 bg-white/[0.035] text-zinc-300'}`}>{item}</span>)}
           </div>
         ))}
       </div>

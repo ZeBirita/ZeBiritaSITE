@@ -43,7 +43,7 @@ export function BusinessFooter() {
           <p className="mt-4 max-w-xs text-sm leading-6 text-zinc-400">
             {t('Bebidas geladas, preparadas no saco com gelo e entregues em Portimão.')}
           </p>
-          <p className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/[0.05] p-3 text-xs leading-5 text-amber-100/90">
+          <p className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-xs leading-5 text-amber-100/90">
             <span className="font-bold text-amber-300">{t('Venda de bebidas alcoólicas proibida a menores de 18 anos.')}</span>
             {' '}{t('Beba com moderação.')}
           </p>

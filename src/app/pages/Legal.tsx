@@ -29,14 +29,14 @@ export function Legal() {
       <div className="mx-auto max-w-7xl">
         <Link
           to="/#catalogo"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/4 px-4 py-2 text-sm font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-300"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('Voltar ao Cardápio')}
         </Link>
 
         <header className="mt-8 max-w-3xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/[0.06] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-sky-200">
+          <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/6 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-sky-200">
             <ShieldCheck className="h-4 w-4" />
             {t('Informação e transparência')}
           </span>
@@ -52,7 +52,7 @@ export function Legal() {
               <Link
                 key={section.id}
                 to={`#${section.id}`}
-                className="shrink-0 rounded-xl border border-white/10 bg-[#121215] px-4 py-3 text-sm font-semibold text-zinc-300 transition hover:border-amber-400/40 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 lg:w-full"
+                className="shrink-0 rounded-xl border border-white/10 bg-[#121215] px-4 py-3 text-sm font-semibold text-zinc-300 transition hover:border-amber-400/40 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-sky-300 lg:w-full"
               >
                 {t(section.title)}
               </Link>
@@ -137,7 +137,7 @@ export function Legal() {
                 href="https://www.consumoalgarve.pt/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-300/25 bg-sky-300/[0.06] px-4 py-2 text-sm font-semibold text-sky-200 transition hover:bg-sky-300/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300"
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-300/25 bg-sky-300/6 px-4 py-2 text-sm font-semibold text-sky-200 transition hover:bg-sky-300/12 focus-visible:outline-2 focus-visible:outline-sky-300"
               >
                 CIMAAL – Centro de Informação, Mediação e Arbitragem de Conflitos de Consumo do Algarve
                 <ExternalLink className="h-4 w-4 shrink-0" />
@@ -150,7 +150,7 @@ export function Legal() {
                 href={legalBusinessInfo.complaintsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-zinc-950 transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+                className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-zinc-950 transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
               >
                 {t('Livro de Reclamações Eletrónico')}
                 <ExternalLink className="h-4 w-4" />
@@ -167,7 +167,7 @@ function LegalDetail({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0 rounded-xl border border-white/[0.07] bg-black/20 p-3">
       <dt className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{label}</dt>
-      <dd className="mt-1 break-words text-zinc-100">{value}</dd>
+      <dd className="mt-1 wrap-break-word text-zinc-100">{value}</dd>
     </div>
   );
 }

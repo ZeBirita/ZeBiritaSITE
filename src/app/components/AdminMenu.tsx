@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { CalendarClock, Package, RefreshCw, Save, Search, Sheet } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -25,6 +26,11 @@ const dayLabels: Record<string, string> = {
   sexta: 'Sexta-feira:', 'sexta-feira': 'Sexta-feira:', friday: 'Sexta-feira:',
   sabado: 'Sábado:', saturday: 'Sábado:', domingo: 'Domingo:', sunday: 'Domingo:',
 };
+
+const inputClassName = 'mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-border bg-input-background px-3 py-2 text-foreground outline-none transition focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40';
+const saveButtonClassName = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary transition hover:border-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50';
+const checkLabelClassName = 'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-input-background px-3 py-2 text-sm transition hover:border-primary/40';
+const checkboxClassName = 'h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
 function completeTimeMinutes(value: string) {
   const match = /^(\d{1,2}):?$/.exec(value);
@@ -85,6 +91,7 @@ function ProductEditor({ product, save }: { product: MenuProduct; save: (change:
   const [expected, setExpected] = useState({ available: product.available, price: product.price });
   const [saving, setSaving] = useState(false);
   const name = drinks.find((drink) => drink.id === product.id)?.name;
+  const productName = name ? t(name) : `${t('Produto')} #${product.id}`;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -106,12 +113,15 @@ function ProductEditor({ product, save }: { product: MenuProduct; save: (change:
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto_auto] sm:items-end">
+    <form onSubmit={submit} className="grid gap-4 rounded-2xl border border-border bg-card p-4 transition hover:border-white/20 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,1fr)_8rem_9rem_auto]">
       <fieldset disabled={saving} className="contents">
-        <div className="min-w-0"><p className="font-semibold">{name ? t(name) : `${t('Produto')} #${product.id}`}</p><p className="text-sm text-muted-foreground">ID: {product.id}</p></div>
-        <label className="text-sm">{t('Preço (€)')}<input type="text" inputMode="decimal" required value={price} onChange={(event) => setPrice(normalizePriceInput(event.target.value))} onBlur={() => setPrice(formatPriceInput(price))} className="mt-1 w-full rounded-lg border border-border bg-input-background px-3 py-2" /></label>
-        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={available} onChange={(event) => setAvailable(event.target.checked)} />{t('Disponível')}</label>
-        <button disabled={saving} className="min-h-11 rounded-lg border border-primary/40 px-4 py-2 text-primary hover:bg-primary/10 disabled:opacity-50">{saving ? t('A guardar...') : t('Guardar')}</button>
+        <div className="min-w-0 self-center sm:col-span-2 lg:col-span-1">
+          <p className="wrap-break-word font-semibold">{productName}</p>
+          <p className="mt-1 text-xs text-muted-foreground">ID: {product.id}</p>
+        </div>
+        <label className="block text-xs font-semibold text-muted-foreground">{t('Preço (€)')}<input type="text" inputMode="decimal" required value={price} onChange={(event) => setPrice(normalizePriceInput(event.target.value))} onBlur={() => setPrice(formatPriceInput(price))} className={inputClassName} /></label>
+        <label className={checkLabelClassName}><input type="checkbox" checked={available} onChange={(event) => setAvailable(event.target.checked)} className={checkboxClassName} />{t('Disponível')}</label>
+        <button disabled={saving} aria-label={t('Guardar alterações de {item}').replace('{item}', productName)} className={`${saveButtonClassName} sm:col-span-2 lg:col-span-1`}><Save aria-hidden="true" className="h-4 w-4" />{saving ? t('A guardar...') : t('Guardar')}</button>
       </fieldset>
     </form>
   );
@@ -125,6 +135,7 @@ function HoursEditor({ hours, save }: { hours: MenuHours; save: (change: MenuCha
   const [expected, setExpected] = useState({ closed: hours.closed, opensAt: hours.opensAt, closesAt: hours.closesAt });
   const [saving, setSaving] = useState(false);
   const normalizedDay = hours.day.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const dayName = t(dayLabels[normalizedDay] ?? hours.day);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -148,13 +159,15 @@ function HoursEditor({ hours, save }: { hours: MenuHours; save: (change: MenuCha
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] sm:items-end">
+    <form onSubmit={submit} className="grid gap-4 rounded-2xl border border-border bg-card p-4 transition hover:border-white/20 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(10rem,1fr)_auto_minmax(15rem,19rem)_auto]">
       <fieldset disabled={saving} className="contents">
-        <p className="font-semibold">{t(dayLabels[normalizedDay] ?? hours.day)}</p>
-        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={closed} onChange={(event) => setClosed(event.target.checked)} />{t('Fechado')}</label>
-        <label className="text-sm">{t('Abertura')}<input type="time" required={!closed} disabled={closed} value={opensAt} onChange={(event) => setOpensAt(updateTimeMinutes(event.target.value, opensAt))} onBlur={(event) => setOpensAt(completeTimeMinutes(event.currentTarget.value))} className="mt-1 block w-full rounded-lg border border-border bg-input-background px-3 py-2 disabled:opacity-50" /></label>
-        <label className="text-sm">{t('Fecho')}<input type="time" required={!closed} disabled={closed} value={closesAt} onChange={(event) => setClosesAt(updateTimeMinutes(event.target.value, closesAt))} onBlur={(event) => setClosesAt(completeTimeMinutes(event.currentTarget.value))} className="mt-1 block w-full rounded-lg border border-border bg-input-background px-3 py-2 disabled:opacity-50" /></label>
-        <button disabled={saving} className="min-h-11 rounded-lg border border-primary/40 px-4 py-2 text-primary hover:bg-primary/10 disabled:opacity-50">{saving ? t('A guardar...') : t('Guardar')}</button>
+        <p className="self-center font-semibold sm:col-span-2 lg:col-span-1">{dayName}</p>
+        <label className={checkLabelClassName}><input type="checkbox" checked={closed} onChange={(event) => setClosed(event.target.checked)} className={checkboxClassName} />{t('Fechado')}</label>
+        <div className="grid min-w-0 gap-3 min-[380px]:grid-cols-2">
+          <label className="block min-w-0 text-xs font-semibold text-muted-foreground">{t('Abertura')}<input type="time" required={!closed} disabled={closed} value={opensAt} onChange={(event) => setOpensAt(updateTimeMinutes(event.target.value, opensAt))} onBlur={(event) => setOpensAt(completeTimeMinutes(event.currentTarget.value))} className={`${inputClassName} [color-scheme:dark]`} /></label>
+          <label className="block min-w-0 text-xs font-semibold text-muted-foreground">{t('Fecho')}<input type="time" required={!closed} disabled={closed} value={closesAt} onChange={(event) => setClosesAt(updateTimeMinutes(event.target.value, closesAt))} onBlur={(event) => setClosesAt(completeTimeMinutes(event.currentTarget.value))} className={`${inputClassName} [color-scheme:dark]`} /></label>
+        </div>
+        <button disabled={saving} aria-label={t('Guardar alterações de {item}').replace('{item}', dayName)} className={`${saveButtonClassName} sm:col-span-2 lg:col-span-1`}><Save aria-hidden="true" className="h-4 w-4" />{saving ? t('A guardar...') : t('Guardar')}</button>
       </fieldset>
     </form>
   );
@@ -227,16 +240,30 @@ export function AdminMenu() {
   });
 
   return (
-    <div className="space-y-8">
-      <p className="text-sm text-muted-foreground">{t('As alterações são guardadas na planilha. Atualize os dados antes de editar se outra pessoa também estiver a alterá-la.')}</p>
-      <button onClick={() => setRevision((value) => value + 1)} className="min-h-11 rounded-lg border border-border px-4 py-2 hover:border-primary/50">{t('Recarregar dados da planilha')}</button>
+    <div className="space-y-10">
+      <div className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-primary/10 p-2 text-primary"><Sheet aria-hidden="true" className="h-5 w-5" /></div>
+          <div className="space-y-1">
+            <p className="text-sm font-semibold">{t('Guarde cada produto ou dia após editar.')}</p>
+            <p className="max-w-2xl text-sm text-muted-foreground">{t('As alterações são guardadas na planilha. Atualize os dados antes de editar se outra pessoa também estiver a alterá-la.')}</p>
+          </div>
+        </div>
+        <button onClick={() => setRevision((value) => value + 1)} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><RefreshCw aria-hidden="true" className="h-4 w-4" />{t('Recarregar dados da planilha')}</button>
+      </div>
       <section>
-        <h2 className="mb-4 text-2xl font-bold">{t('Produtos')}</h2>
-        <label className="mb-4 block text-sm">{t('Pesquisar produto ou ID')}<input value={search} onChange={(event) => setSearch(event.target.value)} className="mt-1 block w-full rounded-lg border border-border bg-input-background px-3 py-2" /></label>
-        {visibleProducts.length === 0 ? <p>{t('Nenhum produto encontrado.')}</p> : <div className="space-y-3">{visibleProducts.map((product) => <ProductEditor key={`${revision}-${product.id}`} product={product} save={save} />)}</div>}
+        <div className="mb-5 flex items-start gap-3">
+          <div className="rounded-xl bg-primary/10 p-2.5 text-primary"><Package aria-hidden="true" className="h-5 w-5" /></div>
+          <div><h2 className="text-xl font-bold">{t('Produtos')}</h2><p className="mt-1 text-sm text-muted-foreground">{t('Edite o preço e a disponibilidade de cada produto.')}</p></div>
+        </div>
+        <label className="mb-4 block text-xs font-semibold text-muted-foreground">{t('Pesquisar produto ou ID')}<span className="relative mt-1.5 block"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} className={`${inputClassName} mt-0 pl-10`} /></span></label>
+        {visibleProducts.length === 0 ? <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">{t('Nenhum produto encontrado.')}</p> : <div className="space-y-3">{visibleProducts.map((product) => <ProductEditor key={`${revision}-${product.id}`} product={product} save={save} />)}</div>}
       </section>
       <section>
-        <h2 className="mb-4 text-2xl font-bold">{t('Horários')}</h2>
+        <div className="mb-5 flex items-start gap-3">
+          <div className="rounded-xl bg-primary/10 p-2.5 text-primary"><CalendarClock aria-hidden="true" className="h-5 w-5" /></div>
+          <div><h2 className="text-xl font-bold">{t('Horários')}</h2><p className="mt-1 text-sm text-muted-foreground">{t('Defina os horários ou assinale os dias em que está fechado.')}</p></div>
+        </div>
         <div className="space-y-3">{menu.hours.map((hours) => <HoursEditor key={`${revision}-${hours.day}`} hours={hours} save={save} />)}</div>
       </section>
     </div>

@@ -657,7 +657,7 @@ export function Checkout() {
               <div className="space-y-3 mb-6">
                 {cart.map((item) => (
                   <div key={item.drink.id} className="flex items-start justify-between gap-3 text-sm">
-                    <span className="min-w-0 flex-1 break-words text-muted-foreground">
+                    <span className="min-w-0 flex-1 wrap-break-word text-muted-foreground">
                       {item.quantity}x {item.drink.name.replaceAll('Combo', t('Combo'))}
                     </span>
                     <span className="shrink-0 whitespace-nowrap">{formatPrice(item.drink.price * item.quantity)}</span>
@@ -702,7 +702,7 @@ export function Checkout() {
                     aria-describedby="age-consent-notice"
                     checked={ageAndTermsAccepted}
                     onChange={(event) => setAgeAndTermsAccepted(event.target.checked)}
-                    className="mt-1 h-4 w-4 shrink-0 accent-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+                    className="mt-1 h-4 w-4 shrink-0 accent-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
                   />
                   <span>
                     {t('Declaro ter 18 anos ou mais e aceito os')}
